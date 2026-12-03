@@ -1,6 +1,5 @@
 import logging
 import os.path as path
-from typing import Optional
 
 import click
 
@@ -27,7 +26,7 @@ user_blueprint.cli.help = "User commands"
     default=None,
     help="Filename to save output file as. Defaults to '[timestamp]-user-roles.csv.",
 )
-def create_csv(db_session: db.Session, dir: str, filename: Optional[str]) -> None:
+def create_csv(db_session: db.Session, dir: str, filename: str | None) -> None:
     if filename is None:
         filename = utcnow().strftime("%Y-%m-%d-%H-%M-%S") + "-user-roles.csv"
     filepath = path.join(dir, filename)

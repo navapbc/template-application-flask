@@ -31,8 +31,6 @@ db-migrate-down-all = "src.db.migrations.run:downall"
 
 [dependency-groups]
 dev = [
-    "black>=24,<25",
-    "isort>=5.12.0,<6",
     "mypy>=2.1.0,<3.0.0",
     "moto[s3]>=5.2.6,<6",
     "types-pytz>=2026.6.0.20261122",
@@ -42,9 +40,8 @@ dev = [
     "bandit>=1.9.4,<2",
     "pytest>=9.2.0,<10",
     "pytest-watch>=4.2.0,<5",
-    "types-pyyaml>=6.0.12.11,<7",
     "debugpy>=1.8.1,<2",
-    "ruff>=0.16.0,<0.17",
+    "ruff>=0.17.0,<0.18",
 ]
 
 [tool.uv]
@@ -66,24 +63,93 @@ profile = "black"
 
 [tool.ruff]
 line-length = 100
+target-version = "py315"
 # Some rules are considered preview-only, this allows them
 # assuming we enabled them below
 preview = true
 
 [tool.ruff.lint]
 # See: https://docs.astral.sh/ruff/rules/ for all possible rules
-select = ["B", "C", "E", "F", "W", "B9"]
+select = ["B", "C", "E", "F", "I", "W", "B9", "UP", "RUF", "PT", "banned-api", "T20"]
 ignore = [
-  # too many leading '#' for block comment, we can format our comments however we want
-  "E266",
-  # Ignore line-too-long errors, assume the formatter handles that appropriately
-  "E501",
-  # Ignore rules regarding unecessary list / generator usage which complains about [e for e in MyEnum]
-  "C4",
-  # Ignore rule that flags functions with many branches - sometimes we just have a lot of
-  # business rules that make sense to aggregate in one place.
-  "C901"
+    # too many leading '#' for block comment, we can format our comments however we want
+    "multiple-leading-hashes-for-block-comment",
+    # Ignore line-too-long errors, assume the formatter handles that appropriately
+    "line-too-long",
+    # Ignore rules regarding unecessary list / generator usage which complains about [e for e in MyEnum] #
+    "C4",
+    # Ignore rule that flags functions with many branches - sometimes we just have a lot of
+    # business rules that make sense to aggregate in one place.
+    "complex-structure",
+    # Ruff suggests not doing .encode("utf-8") and leaving utf-8 (the default out),
+    # but nothing wrong with being explicit and clear
+    "unnecessary-encode-utf8",
+    # Ruff suggests using datetime.UTC over datetime.timezone.utc - but other timezones
+    # would need to be specified the latter way, seems odd to intentionally be inconsistent
+    "datetime-timezone-utc",
+    # Ruff suggests using f-strings over .format - this one is a good recommendation
+    # we just have a few too many to refactor at this time.
+    "printf-string-formatting",
+    # Ruff doesn't like array concatenation like [1, 2, 3] + [4, 5, 6], but it's intuitive where used.
+    "collection-literal-concatenation",
+    # Ruff doesn't like str() in f-strings, but instead
+    # recommends conversion flags (eg. f"{a!r}") which is less well known
+    "explicit-f-string-type-conversion",
+    # Ruff thinks our SQLAlchemy models and factories have ClassVars
+    # but those classes don't use those variables in the problematic way it wants to avoid
+    "mutable-class-default",
+    # Ruff wants __all__ sorted, not against it, but we'd want our
+    # formatter to handle that first to avoid it being tedious work
+    "unsorted-dunder-all",
+    # Ruff doesn't like when you use variables with _ prefixes in functions
+    # saying to avoid shadowing other params to do my_var_, but while
+    # that follows PEP8 formatting, it's not generally what I've seen
+    "used-dummy-variable",
+    # Ruff doesn't want any code in __init__ files, but some of our
+    # libraries and patterns need a very small amount of code configured
+    # in these files.
+    "non-empty-init-module",
 ]
+
+# These are characters we are allowing to be confusing
+# for RUF001 which recommends not using certain characters
+# that look like each other.
+# https://docs.astral.sh/ruff/rules/ambiguous-unicode-character-string/#ambiguous-unicode-character-string-ruf001
+allowed-confusables = [
+    # endash (not a regular dash) - we need this in our email formatting
+    "–",
+    # right quotation mark (not a simple "'") - used in email formatting
+    "’"
+]
+
+[tool.ruff.lint.per-file-ignores]
+# These are rules that are excluded from just our unit tests
+# but still run for the rest of our code.
+"tests/*" = [
+    # Ruff suggests changing how iterables are merged, but it complicates test setup
+    "collection-literal-concatenation",
+    # Ruff suggests making any match statement in pytest.raises
+    # a proper regex pattern, but we just use it for finding strings in most cases
+    "pytest-raises-ambiguous-pattern",
+    # Ruff doesn't like "x, y = get_tuple()" and not using one of the values
+    # but the value might be used by a developer doing debugging
+    "unused-unpacked-variable",
+    # Ruff recommends the first parameter of a parametrized test be a tuple
+    # We have a lot of tests that don't do that, can circle back to this later
+    "pytest-parametrize-names-wrong-type",
+    # Ruff recommends having pytest.raises() be a specific error
+    # but sometimes we just want to verify an error was raised at all
+    "pytest-raises-too-broad",
+    # Ruff recommends not using yield without a cleanup in a fixture
+    # but sometimes the yield is necessary because it's used in the context
+    # of another fixture that DOES need cleanup (like the s3 buckets)
+    "pytest-useless-yield-fixture"
+]
+
+# While we generally don't want print statements anywhere in our code
+# We make exceptions for some scripts that run only locally if it helps
+# us format information better.
+"tool/console/interactive.py" = ["print"]
 
 [tool.mypy]
 # https://mypy.readthedocs.io/en/stable/config_file.html

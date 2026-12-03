@@ -9,7 +9,6 @@ https://factoryboy.readthedocs.io/en/latest/ for more information.
 """
 
 from datetime import datetime
-from typing import Optional
 
 import factory
 import faker
@@ -19,7 +18,7 @@ import src.adapters.db as db
 import src.db.models.user_models as user_models
 import src.util.datetime_util as datetime_util
 
-_db_session: Optional[db.Session] = None
+_db_session: db.Session | None = None
 
 fake = faker.Faker()
 

@@ -1,4 +1,4 @@
-import logging  # noqa: B1
+import logging
 
 import alembic.command as command
 import pytest
@@ -48,7 +48,7 @@ def test_only_single_head_revision_in_migrations():
 
 
 def test_db_setup_via_alembic_migration(empty_schema, caplog: pytest.LogCaptureFixture):
-    caplog.set_level(logging.INFO)  # noqa: B1
+    caplog.set_level(logging.INFO)
     command.upgrade(alembic_cfg, "head")
     # Verify the migration ran by checking the logs
     assert "Running upgrade" in caplog.text

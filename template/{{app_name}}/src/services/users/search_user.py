@@ -1,4 +1,4 @@
-from typing import Sequence, Tuple
+from collections.abc import Sequence
 
 from sqlalchemy import asc, desc, select
 from sqlalchemy.orm import selectinload
@@ -18,7 +18,7 @@ class SearchUserParams(PaginationParams):
 
 def search_user(
     db_session: db.Session, search_user_dict: dict
-) -> Tuple[Sequence[User], PaginationInfo]:
+) -> tuple[Sequence[User], PaginationInfo]:
     # Convert the dictionary request into something a little easier to use
     search_user_params = SearchUserParams.model_validate(search_user_dict)
 
@@ -28,7 +28,7 @@ def search_user(
 
 def _search_user(
     db_session: db.Session, search_user_params: SearchUserParams
-) -> Tuple[Sequence[User], PaginationInfo]:
+) -> tuple[Sequence[User], PaginationInfo]:
     # Determine whether it is ascending/descending sort order
     sort_fn = asc if search_user_params.sorting.is_ascending else desc
 

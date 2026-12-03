@@ -1,5 +1,4 @@
 from datetime import date, datetime, timezone
-from typing import Optional
 
 import pytz
 
@@ -31,7 +30,7 @@ def adjust_timezone(timestamp: datetime, timezone_str: str) -> datetime:
     return timestamp.astimezone(new_timezone)
 
 
-def datetime_str_to_date(datetime_str: Optional[str]) -> Optional[date]:
+def datetime_str_to_date(datetime_str: str | None) -> date | None:
     if not datetime_str:
         return None
     return datetime.fromisoformat(datetime_str).date()

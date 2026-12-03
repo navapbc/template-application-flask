@@ -1,5 +1,5 @@
 import math
-from typing import Generic, Sequence, TypeVar
+from collections.abc import Sequence
 
 from sqlalchemy import Select, func
 
@@ -9,10 +9,7 @@ from src.db.models.base import Base
 DEFAULT_PAGE_SIZE = 25
 
 
-T = TypeVar("T", bound=Base)
-
-
-class Paginator(Generic[T]):
+class Paginator[T: Base]:
     """
     DB select statement paginator that helps with setting up queries
     that you want to paginate into chunks.
@@ -48,7 +45,7 @@ class Paginator(Generic[T]):
         self.page_size = page_size
 
         self.total_records = _get_record_count(self.db_session, self.stmt)
-        self.total_pages = int(math.ceil(self.total_records / self.page_size))
+        self.total_pages = math.ceil(self.total_records / self.page_size)
 
     def page_at(self, page_offset: int) -> Sequence[T]:
         """

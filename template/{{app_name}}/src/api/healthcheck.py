@@ -1,5 +1,4 @@
 import logging
-from typing import Tuple
 
 from apiflask import APIBlueprint, Schema
 from flask import current_app
@@ -22,7 +21,7 @@ healthcheck_blueprint = APIBlueprint("healthcheck", __name__, tag="Health")
 @healthcheck_blueprint.get("/health")
 @healthcheck_blueprint.output(HealthcheckSchema)
 @healthcheck_blueprint.doc(responses=[200, ServiceUnavailable.code])
-def health() -> Tuple[response.ApiResponse, int]:
+def health() -> tuple[response.ApiResponse, int]:
     try:
         with flask_db.get_db(current_app).get_connection() as conn:
             assert conn.scalar(text("SELECT 1 AS healthy")) == 1
