@@ -4,7 +4,6 @@ import re
 
 import flask.testing
 import pytest
-from pytest_lazyfixture import lazy_fixture
 from smart_open import open as smart_open
 
 import src.adapters.db as db
@@ -34,20 +33,24 @@ def tmp_s3_folder(mock_s3_bucket):
     return f"s3://{mock_s3_bucket}/path/to/"
 
 
-@pytest.mark.parametrize(
-    "dir",
-    [
-        pytest.param(lazy_fixture("tmp_s3_folder"), id="write-to-s3"),
-        pytest.param(lazy_fixture("tmp_path"), id="write-to-local"),
-    ],
-)
-def test_create_user_csv(
+def test_create_user_csv_s3(
+    prepopulate_user_table: list[User], cli_runner: flask.testing.FlaskCliRunner, tmp_s3_folder: str
+):
+    cli_runner.invoke(args=["user", "create-csv", "--dir", tmp_s3_folder, "--filename", "test.csv"])
+    output = smart_open(path.join(tmp_s3_folder, "test.csv")).read()
+    expected_output = open(
+        path.join(path.dirname(__file__), "test_create_user_csv_expected.csv")
+    ).read()
+    assert output == expected_output
+
+
+def test_create_user_csv_local(
     prepopulate_user_table: list[User],
     cli_runner: flask.testing.FlaskCliRunner,
-    dir: str,
+    tmp_path: str,
 ):
-    cli_runner.invoke(args=["user", "create-csv", "--dir", dir, "--filename", "test.csv"])
-    output = smart_open(path.join(dir, "test.csv")).read()
+    cli_runner.invoke(args=["user", "create-csv", "--dir", tmp_path, "--filename", "test.csv"])
+    output = smart_open(path.join(tmp_path, "test.csv")).read()
     expected_output = open(
         path.join(path.dirname(__file__), "test_create_user_csv_expected.csv")
     ).read()

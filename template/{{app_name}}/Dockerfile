@@ -4,7 +4,7 @@
 # The build stage that will be used to deploy to the various environments
 # needs to be called `release` in order to integrate with the repo's
 # top-level Makefile
-FROM python:3.14-slim AS base
+FROM python:3.15-slim AS base
 # See docs for details on upgrading your Python version
 
 
@@ -27,7 +27,7 @@ ARG RUN_USER
 
 # Install UV, the package manager.
 # https://docs.astral.sh/uv/guides/integration/docker/#installing-uv
-COPY --from=ghcr.io/astral-sh/uv:0.11.9 /uv /uvx /bin/
+COPY --from=ghcr.io/astral-sh/uv:0.13.10 /uv /uvx /bin/
 
 # Disable dev dependencies in UV sync
 ENV UV_NO_DEV=1

@@ -175,8 +175,8 @@ def test_patch_user(client, api_auth_token, created_user):
     assert get_response_data == expected_response_data
 
 
-@pytest.mark.parametrize("initial_roles", powerset([{"type": "ADMIN"}, {"type": "USER"}]))
-@pytest.mark.parametrize("updated_roles", powerset([{"type": "ADMIN"}, {"type": "USER"}]))
+@pytest.mark.parametrize("initial_roles", list(powerset([{"type": "ADMIN"}, {"type": "USER"}])))
+@pytest.mark.parametrize("updated_roles", list(powerset([{"type": "ADMIN"}, {"type": "USER"}])))
 def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, updated_roles):
     post_request = {
         **base_request,
