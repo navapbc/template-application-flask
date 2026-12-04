@@ -12,7 +12,7 @@ def test_get_healthcheck_503_db_bad_state(client, monkeypatch):
         raise Exception("Fake Error")
 
     # Mock db.DB.get_session method to fail
-    monkeypatch.setattr(db.DBClient, "get_connection", err_method)
+    monkeypatch.setattr(db.Session, "scalar", err_method)
 
     response = client.get("/health")
     assert response.status_code == 503

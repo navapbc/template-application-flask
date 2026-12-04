@@ -1,5 +1,3 @@
-from typing import Type
-
 from apiflask import Schema, fields, validators
 
 from src.pagination.pagination_models import SortDirection
@@ -20,7 +18,7 @@ class PaginationSchema(Schema):
 
 def generate_sorting_schema(
     cls_name: str, order_by_fields: list[str] | None = None
-) -> Type[Schema]:
+) -> type[Schema]:
     """
     Generate a schema that describes the sorting for a pagination endpoint.
 

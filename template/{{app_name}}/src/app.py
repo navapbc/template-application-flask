@@ -1,6 +1,4 @@
 import logging
-import os
-from typing import Optional
 
 from apiflask import APIFlask
 from flask import g
@@ -34,7 +32,7 @@ def create_app() -> APIFlask:
     return app
 
 
-def current_user(is_user_expected: bool = True) -> Optional[User]:
+def current_user(is_user_expected: bool = True) -> User | None:
     current = g.get("current_user")
     if is_user_expected and current is None:
         logger.error("No current user found for request")
@@ -71,10 +69,6 @@ def configure_app(app: APIFlask) -> None:
 def register_blueprints(app: APIFlask) -> None:
     app.register_blueprint(healthcheck_blueprint)
     app.register_blueprint(user_blueprint)
-
-
-def get_project_root_dir() -> str:
-    return os.path.join(os.path.dirname(__file__), "..")
 
 
 def register_index(app: APIFlask) -> None:

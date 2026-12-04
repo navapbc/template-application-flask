@@ -1,7 +1,6 @@
 import enum
 import logging
 from datetime import date
-from typing import Optional
 from uuid import UUID
 
 from sqlalchemy import Enum, ForeignKey
@@ -12,7 +11,7 @@ from src.db.models.base import Base, IdMixin, TimestampMixin
 logger = logging.getLogger(__name__)
 
 
-class RoleType(str, enum.Enum):
+class RoleType(enum.StrEnum):
     USER = "USER"
     ADMIN = "ADMIN"
 
@@ -21,13 +20,13 @@ class User(Base, IdMixin, TimestampMixin):
     __tablename__ = "user"
 
     first_name: Mapped[str]
-    middle_name: Mapped[Optional[str]]
+    middle_name: Mapped[str | None]
     last_name: Mapped[str]
     phone_number: Mapped[str]
     date_of_birth: Mapped[date]
     is_active: Mapped[bool]
 
-    roles: Mapped[list["Role"]] = relationship(
+    roles: Mapped[list[Role]] = relationship(
         "Role", back_populates="user", cascade="all, delete", order_by="Role.type"
     )
 

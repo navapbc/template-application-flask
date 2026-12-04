@@ -1,9 +1,10 @@
+import contextlib
 import logging
 import os
 import platform
 import pwd
 import sys
-from typing import Any, ContextManager, cast
+from typing import Any, cast
 
 from pydantic_settings import SettingsConfigDict
 
@@ -30,7 +31,7 @@ class LoggingConfig(PydanticBaseEnvConfig):
     human_readable_formatter: HumanReadableFormatterConfig = HumanReadableFormatterConfig()
 
 
-class LoggingContext(ContextManager[None]):
+class LoggingContext(contextlib.AbstractContextManager[None]):
     """
     A context manager for handling setting up the logging stream.
 
@@ -65,7 +66,9 @@ class LoggingContext(ContextManager[None]):
     def __enter__(self) -> None:
         pass
 
-    def __exit__(self, exc_type: Any, exc_val: Any, exc_tb: Any) -> None:
+    def __exit__(
+        self, exc_type: type[BaseException] | None, exc_val: BaseException | None, exc_tb: object
+    ) -> None:
         # Remove the console handler to stop logs from being sent to stdout
         # This is useful in the test suite, since multiple tests may initialize
         # separate duplicate handlers. This allows for easier cleanup for each
@@ -101,7 +104,7 @@ class LoggingContext(ContextManager[None]):
 
         # Configure loggers for third party packages
         logging.getLogger("alembic").setLevel(logging.INFO)
-        logging.getLogger("werkzeug").setLevel(logging.WARN)
+        logging.getLogger("werkzeug").setLevel(logging.WARNING)
         logging.getLogger("sqlalchemy.pool").setLevel(logging.INFO)
         logging.getLogger("sqlalchemy.dialects.postgresql").setLevel(logging.INFO)
 

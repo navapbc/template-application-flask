@@ -21,7 +21,7 @@ class DummyConnectionInfo:
 
 
 def test_verify_ssl(caplog):
-    caplog.set_level(logging.INFO)  # noqa: B1
+    caplog.set_level(logging.INFO)
 
     conn_info = DummyConnectionInfo(True)
     verify_ssl(conn_info)
@@ -31,7 +31,7 @@ def test_verify_ssl(caplog):
 
 
 def test_verify_ssl_not_in_use(caplog):
-    caplog.set_level(logging.INFO)  # noqa: B1
+    caplog.set_level(logging.INFO)
 
     conn_info = DummyConnectionInfo(False)
     verify_ssl(conn_info)
@@ -45,13 +45,13 @@ def test_get_connection_parameters(monkeypatch: pytest.MonkeyPatch):
     db_config = get_db_config()
     conn_params = get_connection_parameters(db_config)
 
-    assert conn_params == dict(
-        host=db_config.host,
-        dbname=db_config.name,
-        user=db_config.username,
-        password=db_config.password,
-        port=db_config.port,
-        options=f"-c search_path={db_config.db_schema}",
-        connect_timeout=10,
-        sslmode="require",
-    )
+    assert conn_params == {
+        "host": db_config.host,
+        "dbname": db_config.name,
+        "user": db_config.username,
+        "password": db_config.password,
+        "port": db_config.port,
+        "options": f"-c search_path={db_config.db_schema}",
+        "connect_timeout": 10,
+        "sslmode": "require",
+    }

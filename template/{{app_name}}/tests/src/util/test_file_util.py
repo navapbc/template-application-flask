@@ -7,7 +7,7 @@ import src.util.file_util as file_util
 
 
 def create_file(root_path, file_path):
-    full_path = os.path.join(root_path, file_path)
+    full_path = file_util.join(root_path, file_path)
 
     if not file_util.is_s3_path(str(full_path)):
         os.makedirs(os.path.dirname(full_path), exist_ok=True)

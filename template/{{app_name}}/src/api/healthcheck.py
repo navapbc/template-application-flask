@@ -1,13 +1,13 @@
 import logging
-from typing import Tuple
 
 from apiflask import APIBlueprint, Schema
-from flask import current_app
 from sqlalchemy import text
 from werkzeug.exceptions import ServiceUnavailable
 
+import src.adapters.db as db
 import src.adapters.db.flask_db as flask_db
 from src.api import response
+from src.api.route_utils import raise_flask_error
 
 logger = logging.getLogger(__name__)
 
@@ -22,10 +22,12 @@ healthcheck_blueprint = APIBlueprint("healthcheck", __name__, tag="Health")
 @healthcheck_blueprint.get("/health")
 @healthcheck_blueprint.output(HealthcheckSchema)
 @healthcheck_blueprint.doc(responses=[200, ServiceUnavailable.code])
-def health() -> Tuple[response.ApiResponse, int]:
+@flask_db.with_db_session()
+def health(db_session: db.Session) -> tuple[response.ApiResponse, int]:
     try:
-        with flask_db.get_db(current_app).get_connection() as conn:
-            assert conn.scalar(text("SELECT 1 AS healthy")) == 1
+        with db_session.begin():
+            if db_session.scalar(text("SELECT 1 AS healthy")) != 1:
+                raise_flask_error(500, "Healthcheck failed")
         return response.ApiResponse(message="Service healthy"), 200
     except Exception:
         logger.exception("Connection to DB failure")

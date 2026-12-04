@@ -1,4 +1,5 @@
 import dataclasses
+import operator
 import uuid
 
 import faker
@@ -329,7 +330,7 @@ def test_search_user(
     # Verify data is sorted as expected
     reverse = pagination_info["sort_direction"] == "descending"
     resorted_users = sorted(
-        searched_users, key=lambda u: u[pagination_info["order_by"]], reverse=reverse
+        searched_users, key=operator.itemgetter(pagination_info["order_by"]), reverse=reverse
     )
     assert resorted_users == searched_users
 
