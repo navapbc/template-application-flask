@@ -21,7 +21,7 @@ Session = session.Session
 logger = logging.getLogger(__name__)
 
 
-class DBClient(abc.ABC, metaclass=abc.ABCMeta):
+class DBClient(abc.ABC):
     """Database connection manager.
 
     This class is used to manage database connections for the Flask app.

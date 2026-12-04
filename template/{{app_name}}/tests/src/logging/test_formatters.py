@@ -1,13 +1,13 @@
 import json
 import logging
 import re
-from datetime import datetime
 from decimal import Decimal
 from uuid import uuid4
 
 import pytest
 
 import src.logging.formatters as formatters
+from src.util import datetime_util
 from tests.lib.assertions import assert_dict_contains
 
 
@@ -17,7 +17,7 @@ def test_json_formatter(capsys: pytest.CaptureFixture):
     console_handler.setFormatter(formatters.JsonFormatter())
     logger.addHandler(console_handler)
 
-    datetime_now = datetime.now()
+    datetime_now = datetime_util.utcnow()
     date_now = datetime_now.date()
     decimal_field = Decimal("12.34567")
     uuid_field = uuid4()

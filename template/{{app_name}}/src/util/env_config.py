@@ -3,11 +3,12 @@ import os
 from pydantic_settings import BaseSettings, SettingsConfigDict
 
 import src
+from src.util import file_util
 
-env_file = os.path.join(
+env_file = file_util.join(
     os.path.dirname(os.path.dirname(src.__file__)),
     "config",
-    "%s.env" % os.getenv("ENVIRONMENT", "local"),
+    "{}.env".format(os.getenv("ENVIRONMENT", "local")),
 )
 
 

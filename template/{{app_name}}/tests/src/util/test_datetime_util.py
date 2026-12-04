@@ -43,7 +43,9 @@ def test_adjust_timezone_from_utc(timezone_name, expected_output):
 )
 def test_adjust_timezone_from_non_utc(timezone_name, expected_output):
     # June 1st 2022 at 01:00am in the Eastern timezone is the input
-    input_datetime = pytz.timezone("America/New_York").localize(datetime(2022, 6, 1, 1, 0, 0))
+    input_datetime = pytz.timezone("America/New_York").localize(
+        datetime(2022, 6, 1, 1, 0, 0, tzinfo=None)  # ruff: ignore[call-datetime-without-tzinfo]
+    )
 
     # Note that because daylights savings has switched from the above
     # test, the differences in the timezones is offset by an hour
@@ -67,4 +69,4 @@ def test_datetime_str_to_date(datetime_str, expected_output):
 
 def test_utcnow():
     assert utcnow().tzinfo == timezone.utc
-    assert utcnow().date() == datetime.now().date()
+    assert utcnow().date() == datetime.now(tz=timezone.utc).date()

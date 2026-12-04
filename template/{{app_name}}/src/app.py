@@ -1,5 +1,4 @@
 import logging
-import os
 
 from apiflask import APIFlask
 from flask import g
@@ -70,10 +69,6 @@ def configure_app(app: APIFlask) -> None:
 def register_blueprints(app: APIFlask) -> None:
     app.register_blueprint(healthcheck_blueprint)
     app.register_blueprint(user_blueprint)
-
-
-def get_project_root_dir() -> str:
-    return os.path.join(os.path.dirname(__file__), "..")
 
 
 def register_index(app: APIFlask) -> None:

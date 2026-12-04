@@ -49,8 +49,8 @@ def patch_user(
 
 
 def _handle_role_patch(db_session: Session, user: User, request_roles: list[RoleParams]) -> None:
-    current_role_types = set([role.type for role in user.roles])
-    request_role_types = set([role["type"] for role in request_roles])
+    current_role_types = {role.type for role in user.roles}
+    request_role_types = {role["type"] for role in request_roles}
 
     roles_to_delete = [role for role in user.roles if role.type not in request_role_types]
 

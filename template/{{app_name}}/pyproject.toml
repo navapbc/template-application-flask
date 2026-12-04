@@ -70,14 +70,40 @@ preview = true
 
 [tool.ruff.lint]
 # See: https://docs.astral.sh/ruff/rules/ for all possible rules
-select = ["B", "C", "E", "F", "I", "W", "B9", "UP", "RUF", "PT", "banned-api", "T20"]
+select = [
+    # New-style categories from ruff
+    # these overlap with the below ones, but are broader
+    # https://docs.astral.sh/ruff/linter/#rule-categories
+    "correctness",
+    "suspicious",
+    "performance",
+    # old style rule selections
+    "B", # flake8-bugbear
+    "C", # flake8-comprehensions
+    "E", # pycodestyle
+    "F", # pyflakes
+    "I", # isort
+    "W", # pycodestyle
+    "B9", # flake8-bugbear
+    "UP", # pyupgrade
+    "RUF", # Ruff specific rules
+    "PT", # flake8-pytest-style
+    "banned-api", # allows for configuring banned APIs/imports
+    "T20", # flake8-print
+    "YTT", #flake8-2020
+    "ASYNC", # flake8-async
+    "DTZ", # flake8-datetimez
+    "assert", # we disable this for tests, assert shouldn't be used in non-tests
+    "EXE", # flake8-executable
+    "LOG", # flake8-logging
+    "PIE", # flake8-pie
+    "FURB", # refurb
+]
 ignore = [
     # too many leading '#' for block comment, we can format our comments however we want
     "multiple-leading-hashes-for-block-comment",
     # Ignore line-too-long errors, assume the formatter handles that appropriately
     "line-too-long",
-    # Ignore rules regarding unecessary list / generator usage which complains about [e for e in MyEnum] #
-    "C4",
     # Ignore rule that flags functions with many branches - sometimes we just have a lot of
     # business rules that make sense to aggregate in one place.
     "complex-structure",
@@ -87,11 +113,6 @@ ignore = [
     # Ruff suggests using datetime.UTC over datetime.timezone.utc - but other timezones
     # would need to be specified the latter way, seems odd to intentionally be inconsistent
     "datetime-timezone-utc",
-    # Ruff suggests using f-strings over .format - this one is a good recommendation
-    # we just have a few too many to refactor at this time.
-    "printf-string-formatting",
-    # Ruff doesn't like array concatenation like [1, 2, 3] + [4, 5, 6], but it's intuitive where used.
-    "collection-literal-concatenation",
     # Ruff doesn't like str() in f-strings, but instead
     # recommends conversion flags (eg. f"{a!r}") which is less well known
     "explicit-f-string-type-conversion",
@@ -111,21 +132,12 @@ ignore = [
     "non-empty-init-module",
 ]
 
-# These are characters we are allowing to be confusing
-# for RUF001 which recommends not using certain characters
-# that look like each other.
-# https://docs.astral.sh/ruff/rules/ambiguous-unicode-character-string/#ambiguous-unicode-character-string-ruf001
-allowed-confusables = [
-    # endash (not a regular dash) - we need this in our email formatting
-    "–",
-    # right quotation mark (not a simple "'") - used in email formatting
-    "’"
-]
-
 [tool.ruff.lint.per-file-ignores]
 # These are rules that are excluded from just our unit tests
 # but still run for the rest of our code.
 "tests/*" = [
+    # Tests are allowed to assert
+    "assert",
     # Ruff suggests changing how iterables are merged, but it complicates test setup
     "collection-literal-concatenation",
     # Ruff suggests making any match statement in pytest.raises

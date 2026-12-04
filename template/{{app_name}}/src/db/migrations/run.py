@@ -10,8 +10,10 @@ import sqlalchemy
 from alembic.config import Config
 from alembic.runtime import migration
 
+from src.util import file_util
+
 logger = logging.getLogger(__name__)
-alembic_cfg = Config(os.path.join(os.path.dirname(__file__), "./alembic.ini"))
+alembic_cfg = Config(file_util.join(os.path.dirname(__file__), "./alembic.ini"))
 
 # Override the script_location to be absolute based on this file's directory.
 alembic_cfg.set_main_option("script_location", os.path.dirname(__file__))

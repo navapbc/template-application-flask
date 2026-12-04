@@ -138,7 +138,7 @@ def test_audit_hook(
 
     try:
         func(*args)
-    except Exception:
+    except Exception:  # ruff: ignore[try-except-pass, blind-except]
         pass
 
     assert len(caplog.records) == len(expected_records)
@@ -199,7 +199,8 @@ def test_repeated_audit_logs(
     caplog.clear()
 
     for _ in range(1000):
-        open(tmp_path / "repeated-audit-logs", "w")
+        with open(tmp_path / "repeated-audit-logs", "w"):
+            pass
 
     expected_records = [
         {"msg": "open", "count": 1},

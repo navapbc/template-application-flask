@@ -8,8 +8,6 @@ The factories are based on the `factory_boy` library. See
 https://factoryboy.readthedocs.io/en/latest/ for more information.
 """
 
-from datetime import datetime
-
 import factory
 import faker
 from sqlalchemy.orm import scoped_session
@@ -49,7 +47,7 @@ Session = scoped_session(lambda: get_db_session(), scopefunc=lambda: get_db_sess
 
 
 class Generators:
-    Now = factory.LazyFunction(datetime.now)
+    Now = factory.LazyFunction(datetime_util.utcnow)
     UtcNow = factory.LazyFunction(datetime_util.utcnow)
     UuidObj = factory.Faker("uuid4", cast_to=None)
 

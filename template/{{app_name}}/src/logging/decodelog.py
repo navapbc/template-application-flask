@@ -14,6 +14,8 @@ import json
 import sys
 from collections.abc import Mapping
 
+from src.util import datetime_util
+
 RED = "\033[31m"
 GREEN = "\033[32m"
 BLUE = "\033[34m"
@@ -58,7 +60,9 @@ def decode_json_line(line: str) -> str | None:
     name = data.pop("name", "-")
     level = data.pop("levelname", "-")
     func_name = data.pop("funcName", "-")
-    created = datetime.datetime.utcfromtimestamp(float(data.pop("created", 0)))
+    created = datetime.datetime.fromtimestamp(
+        float(data.pop("created", 0)), tz=datetime.timezone.utc
+    )
     message = data.pop("message", "-")
 
     if level == "AUDIT":
@@ -104,7 +108,7 @@ def format_datetime(created: datetime.datetime) -> str:
     global output_dates
     if output_dates is None:
         # Check first line - if over 10h ago, output dates as well as time.
-        output_dates = 36000 < (datetime.datetime.now() - created).total_seconds()
+        output_dates = 36000 < (datetime_util.utcnow() - created).total_seconds()
     if output_dates:
         return created.isoformat(timespec="milliseconds")
     else:
@@ -142,7 +146,7 @@ EXCLUDE_EXTRA = {
 
 def format_extra(data: Mapping[str, str]) -> str:
     return " ".join(
-        "%s=%s" % (key, value)
+        f"{key}={value}"
         for key, value in data.items()
         if key not in EXCLUDE_EXTRA and value is not None
     )
