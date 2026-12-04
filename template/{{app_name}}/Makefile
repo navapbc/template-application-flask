@@ -2,7 +2,8 @@
 # Constants
 ##################################################
 
-APP_NAME := {{ app_name }}
+# TODO[jinja] - {{  app_name }}
+APP_NAME := template-app
 
 # Adding this to the end of a script that outputs JSON will convert
 # it to a readable format with timestamps and color-coding.
@@ -197,6 +198,9 @@ lint-py: lint-ruff lint-mypy
 
 lint-ruff:
 	$(PY_RUN_CMD) ruff check src tests
+
+lint-ruff-fix:
+	$(PY_RUN_CMD) ruff check src tests --fix
 
 lint-mypy:
 	$(PY_RUN_CMD) mypy --show-error-codes $(MYPY_FLAGS) src $(MYPY_POSTPROC)

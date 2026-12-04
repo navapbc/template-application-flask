@@ -1,5 +1,6 @@
 services:
-  {{ app_name }}-db:
+  # TODO[jinja] {{ app_name }}-db
+  template-app-db:
     image: postgres:16-alpine
     command: postgres -c "log_lock_waits=on" -N 1000 -c "fsync=off"
     environment:
@@ -11,9 +12,11 @@ services:
     ports:
       - "5432:5432"
     volumes:
-      - {{app_name}}-dbdata:/var/lib/postgresql/data
+      # TODO[jinja] {{app_name}}-dbdata:
+      - template-app-dbdata:/var/lib/postgresql/data
 
-  {{ app_name }}:
+  # TODO[jinja] {{ app_name }}
+  template-app:
     build:
       context: ./
       target: dev
@@ -39,13 +42,17 @@ services:
       - PYTHONPATH=/app/
 
       # Point to other containers via the internal network
-      - DB_HOST={{ app_name }}-db
+      # TODO[jinja] {{ app_name }}-db
+      - DB_HOST=template-app-db
     ports:
-      - {{ app_local_port }}:{{ app_local_port }}
+      # TODO[jinja] {{ app_local_port }}:{{ app_local_port }}
+      - 3000:3000
     volumes:
       - ./:/app
     depends_on:
-      - {{ app_name}}-db
+      # TODO[jinja] {{ app_name }}-db
+      - template-app-db
 
 volumes:
-  {{app_name}}-dbdata:
+  # TODO[jinja] {{app_name}}-dbdata:
+  template-app-dbdata:

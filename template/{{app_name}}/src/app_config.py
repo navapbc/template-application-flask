@@ -8,4 +8,5 @@ class AppConfig(PydanticBaseEnvConfig):
     # overriden to 0.0.0.0 when running in a container
     # See https://flask.palletsprojects.com/en/2.2.x/api/#flask.Flask.run
     host: str = "127.0.0.1"
-    port: int = {{ app_local_port }}
+    # TODO [jinja] {{ app_local_port }}
+    port: int = 3000

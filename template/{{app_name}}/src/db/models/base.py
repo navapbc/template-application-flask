@@ -6,7 +6,7 @@ from uuid import UUID
 
 from sqlalchemy import TIMESTAMP, MetaData, Text, inspect
 from sqlalchemy.dialects import postgresql
-from sqlalchemy.orm import DeclarativeBase, Mapped, declarative_mixin, mapped_column
+from sqlalchemy.orm import DeclarativeBase, Mapped, mapped_column
 from sqlalchemy.sql.functions import now as sqlnow
 
 from src.util import datetime_util
@@ -78,10 +78,9 @@ class Base(DeclarativeBase):
         return copy
 
 
-@declarative_mixin
 class IdMixin:
     """Mixin to add a UUID id primary key column to a model
-    https://docs.sqlalchemy.org/en/20/orm/declarative_mixins.html
+    https://docs.sqlalchemy.org/en/21/orm/declarative_mixins.html
     """
 
     id: Mapped[uuid.UUID] = mapped_column(primary_key=True, default=uuid.uuid4)
@@ -91,10 +90,9 @@ def same_as_created_at(context: Any) -> Any:
     return context.get_current_parameters()["created_at"]
 
 
-@declarative_mixin
 class TimestampMixin:
     """Mixin to add created_at and updated_at columns to a model
-    https://docs.sqlalchemy.org/en/20/orm/declarative_mixins.html#mixing-in-columns
+    https://docs.sqlalchemy.org/en/21/orm/declarative_mixins.html#mixing-in-columns
     """
 
     created_at: Mapped[datetime] = mapped_column(

@@ -17,6 +17,7 @@ DOCKER_DB_SERVICE_NAME="${DOCKER_DB_SERVICE_NAME:=database}"
 # Use pg_isready to wait for the DB to be ready to accept connections
 # We check every 3 seconds and consider it failed if it gets to 30+
 # https://www.postgresql.org/docs/current/app-pg-isready.html
+# TODO - JINJA DB NAME (should be app name + "-db")
 until pg_isready -h localhost -d "${DB_NAME}" -q;
 do
   echo "waiting on Postgres DB to initialize..."
