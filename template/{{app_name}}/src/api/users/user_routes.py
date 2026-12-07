@@ -1,4 +1,5 @@
 import logging
+import uuid
 from typing import Any
 
 import src.adapters.db as db
@@ -37,7 +38,7 @@ def user_post(db_session: db.Session, user_params: users.CreateUserParams) -> re
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
 def user_patch(
-    db_session: db.Session, user_id: str, patch_user_params: users.PatchUserParams
+    db_session: db.Session, user_id: uuid.UUID, patch_user_params: users.PatchUserParams
 ) -> response.ApiResponse:
     user = user_service.patch_user(db_session, user_id, patch_user_params)
     logger.info("Successfully patched user", extra=get_user_log_params(user))
@@ -48,7 +49,7 @@ def user_patch(
 @user_blueprint.output(user_schemas.UserSchema)
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
-def user_get(db_session: db.Session, user_id: str) -> response.ApiResponse:
+def user_get(db_session: db.Session, user_id: uuid.UUID) -> response.ApiResponse:
     user = user_service.get_user(db_session, user_id)
     logger.info("Successfully fetched user", extra=get_user_log_params(user))
     return response.ApiResponse(message="Success", data=user)

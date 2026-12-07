@@ -8,6 +8,8 @@ The factories are based on the `factory_boy` library. See
 https://factoryboy.readthedocs.io/en/latest/ for more information.
 """
 
+import random
+
 import factory
 import faker
 from sqlalchemy.orm import scoped_session
@@ -15,6 +17,8 @@ from sqlalchemy.orm import scoped_session
 import src.adapters.db as db
 import src.db.models.user_models as user_models
 import src.util.datetime_util as datetime_util
+from src.constants.lookup_constants import RoleType
+from tests.src.db_test_models import db_test_models
 
 _db_session: db.Session | None = None
 
@@ -66,7 +70,7 @@ class RoleFactory(BaseFactory):
     user_id = factory.LazyAttribute(lambda u: u.user.id)
     user = factory.SubFactory("tests.src.db.models.factories.UserFactory", roles=[])
 
-    type = factory.Iterator([r.value for r in user_models.RoleType])
+    role_type = factory.Iterator(list(RoleType))
 
 
 class UserFactory(BaseFactory):
@@ -80,4 +84,47 @@ class UserFactory(BaseFactory):
     date_of_birth = factory.Faker("date_object")
     is_active = factory.Faker("boolean")
 
-    roles = factory.RelatedFactoryList(RoleFactory, size=2, factory_related_name="user")
+    roles = factory.Faker(
+        "random_elements",
+        length=random.randint(1, 2),
+        elements=list(RoleType),
+        unique=True,
+    )
+
+
+###################
+# Test Factories
+###################
+
+
+class ExampleTableFactory(BaseFactory):
+    class Meta:
+        model = db_test_models.ExampleTable
+
+    example_id = Generators.UuidObj
+
+    description = factory.Faker("paragraph", nb_sentences=1)
+    my_count = factory.Faker("random_int", min=1, max=10)
+
+    friends = factory.RelatedFactoryList(
+        "tests.src.db.models.factories.FriendTableFactory",
+        factory_related_name="example",
+        size=lambda: random.randint(1, 3),
+    )
+
+
+class FriendTableFactory(BaseFactory):
+    class Meta:
+        model = db_test_models.FriendTable
+
+    friend_id = Generators.UuidObj
+
+    example = factory.SubFactory(ExampleTableFactory)
+    example_id = factory.LazyAttribute(lambda f: f.example.example_id)
+
+    friend_types = factory.Faker(
+        "random_elements",
+        length=random.randint(1, 3),
+        elements=list(db_test_models.FriendType),
+        unique=True,
+    )

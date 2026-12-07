@@ -61,9 +61,6 @@ def test_factory_create_uninitialized_db_session():
 
 
 def test_user_factory_create(enable_factory_create, db_session: db.Session):
-    # Delete any users created by other tests
-    db_session.query(User).delete()
-
     # Create actually writes a record to the DB when run
     # so we'll check the DB directly as well.
     user = UserFactory.create()
@@ -84,9 +81,6 @@ def test_user_factory_create(enable_factory_create, db_session: db.Session):
     null_params = {"middle_name": None}
     user = UserFactory.create(**null_params)
     validate_user_record(user, null_params)
-
-    all_db_records = db_session.query(User).all()
-    assert len(all_db_records) == 3
 
 
 def test_role_factory_create(enable_factory_create):

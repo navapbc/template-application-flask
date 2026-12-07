@@ -1,7 +1,9 @@
-import apiflask
-from sqlalchemy import orm
+import uuid
+
+from sqlalchemy import orm, select
 
 from src.adapters.db import Session
+from src.api.route_utils import raise_flask_error
 from src.db.models.user_models import User
 
 
@@ -9,13 +11,12 @@ from src.db.models.user_models import User
 # https://github.com/navapbc/template-application-flask/issues/49#issue-1505008251
 # TODO: Use classes / objects as inputs to service methods
 # https://github.com/navapbc/template-application-flask/issues/52
-def get_user(db_session: Session, user_id: str) -> User:
-    # TODO: move this to service and/or persistence layer
-    result = db_session.get(User, user_id, options=[orm.selectinload(User.roles)])
+def get_user(db_session: Session, user_id: uuid.UUID) -> User:
+    result = db_session.execute(
+        select(User).where(User.id == user_id).options(orm.selectinload(User.link_roles))
+    ).scalar_one_or_none()
 
     if result is None:
-        # TODO move HTTP related logic out of service layer to controller layer and just return None from here
-        # https://github.com/navapbc/template-application-flask/pull/51#discussion_r1053754975
-        raise apiflask.HTTPError(404, message=f"Could not find user with ID {user_id}")
+        raise_flask_error(404, f"Could not find user with ID {user_id}")
 
     return result
