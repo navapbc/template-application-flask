@@ -56,7 +56,7 @@ def test_user_factory_build():
 def test_factory_create_uninitialized_db_session():
     # DB factory access is disabled from tests unless you add the
     # 'enable_factory_create' fixture.
-    with pytest.raises(Exception, match="Factory db_session is not initialized."):
+    with pytest.raises(Exception, match="No DB session set for factories"):
         UserFactory.create()
 
 

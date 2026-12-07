@@ -1,6 +1,5 @@
 import pytest
 from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
 from src.pagination.paginator import Paginator
 from tests.src.db.models.factories import ExampleTableFactory
@@ -20,15 +19,6 @@ DEFAULT_EXAMPLE_PARAMS = {
 
 @pytest.fixture
 def create_examples(db_session, enable_factory_create):
-    # As pagination needs to have exact amounts of records in the table to properly
-    # test, clear out all prior data first.
-    with db_session.no_autoflush:
-        records = db_session.scalars(select(ExampleTable).options(selectinload("*")))
-
-        for record in records:
-            db_session.delete(record)
-
-        db_session.commit()
 
     # 5 with the default params
     ExampleTableFactory.create_batch(5, **DEFAULT_EXAMPLE_PARAMS)

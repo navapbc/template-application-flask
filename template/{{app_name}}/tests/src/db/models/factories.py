@@ -8,10 +8,13 @@ The factories are based on the `factory_boy` library. See
 https://factoryboy.readthedocs.io/en/latest/ for more information.
 """
 
+import contextlib
 import random
+from collections.abc import Generator
 
 import factory
 import faker
+from factory.enums import CREATE_STRATEGY
 from sqlalchemy.orm import scoped_session
 
 import src.adapters.db as db
@@ -49,6 +52,10 @@ def get_db_session() -> db.Session:
 # see https://docs.sqlalchemy.org/en/20/orm/contextual.html
 Session = scoped_session(lambda: get_db_session(), scopefunc=lambda: get_db_session())
 
+# How many .create()/.create_batch() calls are currently in progress. Only the
+# outermost call (depth 1) commits, see BaseFactory._commit_when_done
+_create_depth = 0
+
 
 class Generators:
     Now = factory.LazyFunction(datetime_util.utcnow)
@@ -59,8 +66,46 @@ class Generators:
 class BaseFactory(factory.alchemy.SQLAlchemyModelFactory):
     class Meta:
         abstract = True
-        sqlalchemy_session = Session
-        sqlalchemy_session_persistence = "commit"
+        sqlalchemy_session = None
+        # Don't flush/commit per row, _commit_when_done commits everything at the end
+        sqlalchemy_session_persistence = None
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        cls._meta.sqlalchemy_session = _db_session
+        if _db_session is None:
+            raise RuntimeError(
+                "No DB session set for factories, use the enable_factory_create fixture "
+                "or use .build() instead of .create()"
+            )
+        return super()._create(model_class, *args, **kwargs)
+
+    @classmethod
+    def _generate(cls, strategy, params):
+        if strategy != CREATE_STRATEGY:
+            return super()._generate(strategy, params)
+
+        with cls._commit_when_done():
+            return super()._generate(strategy, params)
+
+    @classmethod
+    def create_batch(cls, size, **kwargs):
+        with cls._commit_when_done():
+            return super().create_batch(size, **kwargs)
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _commit_when_done() -> Generator[None]:
+        """Commit when the outermost create call finishes, nested calls don't commit."""
+        global _create_depth
+        _create_depth += 1
+        try:
+            yield
+            # Nothing is committed if creation fails partway through
+            if _create_depth == 1 and _db_session is not None:
+                _db_session.commit()
+        finally:
+            _create_depth -= 1
 
 
 class RoleFactory(BaseFactory):

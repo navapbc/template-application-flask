@@ -10,6 +10,7 @@ import pytest
 import src.adapters.db as db
 import src.app as app_entry
 import tests.src.db.models.factories as factories
+from src.adapters.db import flask_db
 from src.db import models
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
 from tests.lib import db_testing
@@ -68,7 +69,7 @@ def db_client(monkeypatch_session) -> db.DBClient:
 
 
 @pytest.fixture(scope="module")
-def db_session(db_client: db.DBClient) -> db.Session:
+def db_session(db_client: db.DBClient, db_connection) -> db.Session:
     """
     Returns a database session connected to the schema used for the test session.
     """
@@ -76,8 +77,8 @@ def db_session(db_client: db.DBClient) -> db.Session:
         yield session
 
 
-@pytest.fixture
-def enable_factory_create(monkeypatch, db_session) -> db.Session:
+@pytest.fixture(scope="module")
+def enable_factory_create(monkeypatch_module, db_session) -> db.Session:
     """
     Allows the create method of factories to be called. By default, the create
     throws an exception to prevent accidental creation of database objects for tests
@@ -85,8 +86,26 @@ def enable_factory_create(monkeypatch, db_session) -> db.Session:
     called for the current test. Each test that needs to call Factory.create should pull in
     this fixture.
     """
-    monkeypatch.setattr(factories, "_db_session", db_session)
+    monkeypatch_module.setattr(factories, "_db_session", db_session)
     return db_session
+
+
+@pytest.fixture(scope="module")
+def db_connection(db_client, app, monkeypatch_module):
+    """
+    One connection + transaction per test module, rolled back when the module finishes.
+
+    Both the test DB client and the API's DB client hand out sessions bound to this
+    connection for the duration of the module.
+    """
+    with db_client.get_connection() as conn:
+        outer_transaction = conn.begin()
+        for client_to_patch in (db_client, flask_db.get_db(app)):
+            db_testing.bind_sessions_to_connection(monkeypatch_module, client_to_patch, conn)
+
+        yield conn
+
+        outer_transaction.rollback()
 
 
 @pytest.fixture(autouse=True)
@@ -131,13 +150,16 @@ def app(db_client) -> flask.Flask:
     return app_entry.create_app()
 
 
+# Depending on db_connection makes the app's DB sessions run inside the module's
+# transaction (and each test's savepoint), so anything written through the API is
+# rolled back rather than committed to the shared schema.
 @pytest.fixture
-def client(app: flask.Flask) -> flask.testing.FlaskClient:
+def client(app: flask.Flask, db_connection) -> flask.testing.FlaskClient:
     return app.test_client()
 
 
 @pytest.fixture
-def cli_runner(app: flask.Flask) -> flask.testing.CliRunner:
+def cli_runner(app: flask.Flask, db_connection) -> flask.testing.CliRunner:
     return app.test_cli_runner()
 
 

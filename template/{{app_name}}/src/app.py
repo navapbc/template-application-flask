@@ -1,8 +1,6 @@
 import logging
 
 from apiflask import APIFlask
-from flask import g
-from werkzeug.exceptions import Unauthorized
 
 import src.adapters.db as db
 import src.adapters.db.flask_db as flask_db
@@ -11,7 +9,7 @@ import src.logging.flask_logger as flask_logger
 from src.api.healthcheck import healthcheck_blueprint
 from src.api.schemas import response_schema
 from src.api.users import user_blueprint
-from src.auth.api_key_auth import User, get_app_security_scheme
+from src.auth.api_key_auth import get_app_security_scheme
 
 logger = logging.getLogger(__name__)
 
@@ -32,14 +30,6 @@ def create_app() -> APIFlask:
     return app
 
 
-def current_user(is_user_expected: bool = True) -> User | None:
-    current = g.get("current_user")
-    if is_user_expected and current is None:
-        logger.error("No current user found for request")
-        raise Unauthorized
-    return current
-
-
 def configure_app(app: APIFlask) -> None:
     # Modify the response schema to instead use the format of our ApiResponse class
     # which adds additional details to the object.
@@ -47,7 +37,7 @@ def configure_app(app: APIFlask) -> None:
     app.config["BASE_RESPONSE_SCHEMA"] = response_schema.ResponseSchema
 
     # Set a few values for the Swagger endpoint
-    app.config["OPENAPI_VERSION"] = "3.0.3"
+    app.config["OPENAPI_VERSION"] = "3.1.0"
 
     # Set various general OpenAPI config values
     app.info = {

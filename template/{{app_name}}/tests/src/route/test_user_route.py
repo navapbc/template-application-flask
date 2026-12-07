@@ -4,10 +4,8 @@ import uuid
 
 import faker
 import pytest
-from sqlalchemy import select
-from sqlalchemy.orm import selectinload
 
-from src.db.models.user_models import RoleType, User
+from src.db.models.user_models import RoleType
 from tests.src.db.models.factories import UserFactory
 from tests.src.util.parametrize_utils import powerset
 
@@ -213,14 +211,8 @@ def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, u
     assert get_response_data == expected_response_data
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def setup_search_user_test(db_session, enable_factory_create):
-    # Delete all users before the search test to avoid finding records from other tests
-    records = db_session.scalars(select(User).options(selectinload("*")))
-
-    for record in records:
-        db_session.delete(record)
-
     # Create a variety of users that we can search against
 
     # No roles

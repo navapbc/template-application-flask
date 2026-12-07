@@ -52,3 +52,26 @@ def _drop_schema(conn: db.Connection, schema_name: str):
     with conn.begin():
         conn.execute(text(f"DROP SCHEMA {schema_name} CASCADE;"))
     logger.info("drop schema %s", schema_name)
+
+
+def transactional_session(conn: db.Connection) -> db.Session:
+    """
+    Create a session that runs inside whatever transaction conn already has open.
+
+    With join_transaction_mode="create_savepoint", the session's begin/commit/rollback
+    only create, release, or roll back a SAVEPOINT, so code under test that commits
+    never actually commits the outer transaction.
+    """
+    return db.Session(bind=conn, expire_on_commit=False, join_transaction_mode="create_savepoint")
+
+
+def bind_sessions_to_connection(monkeypatch, db_client: db.DBClient, conn: db.Connection) -> None:
+    """
+    Make db_client.get_session() hand out sessions bound to conn instead of new
+    connections from the pool, so the API (and anything else using the client)
+    reads and writes inside the test's transaction.
+
+    Note: db_client.get_connection() is left alone, raw connections from it are
+    NOT part of the test transaction.
+    """
+    monkeypatch.setattr(db_client, "get_session", lambda: transactional_session(conn))
