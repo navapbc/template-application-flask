@@ -10,6 +10,9 @@ import sqlalchemy
 from alembic.config import Config
 from alembic.runtime import migration
 
+import src.logging
+from src.db.models.lookup.sync_lookup_values import sync_lookup_values
+from src.logging.flask_logger import init_general_logging
 from src.util import file_util
 
 logger = logging.getLogger(__name__)
@@ -18,9 +21,17 @@ alembic_cfg = Config(file_util.join(os.path.dirname(__file__), "./alembic.ini"))
 # Override the script_location to be absolute based on this file's directory.
 alembic_cfg.set_main_option("script_location", os.path.dirname(__file__))
 
+# Initialize the logging - in most scripts
+# this would be done when we initialize flask
+# but we don't run the Alembic commands via Flask
+src.logging.init("migrations")
+init_general_logging(logging.root, "migrations")
+
 
 def up(revision: str = "head") -> None:
     command.upgrade(alembic_cfg, revision)
+
+    sync_lookup_values()
 
 
 def down(revision: str = "-1") -> None:
