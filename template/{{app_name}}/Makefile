@@ -163,18 +163,24 @@ db-migrate-heads: ## Show migrations marked as a head
 # Testing
 ##################################################
 
+# pytest-xdist params for running tests in parallel
+# By default it runs each test file separately
+# https://pytest-xdist.readthedocs.io/en/stable/index.html
+DIST_TEST_PARAMS ?= -n auto --dist=loadfile --max-worker-restart=0
+
 test: ## Run all tests except for audit logging tests
 	$(PY_RUN_CMD) pytest -m "not audit" $(args)
+
+test-parallel: ## Run all tests except for audit logging tests in parallel
+	$(PY_RUN_CMD) pytest -m "not audit" $(DIST_TEST_PARAMS) $(args)
 
 test-audit: ## Run audit logging tests
 	$(PY_RUN_CMD) pytest -m "audit" $(args)
 
-test-watch: ## Run tests continually and watch for changes
-	$(PY_RUN_CMD) pytest-watch --clear $(args)
-
 test-coverage: ## Run tests and generate coverage report
-	$(PY_RUN_CMD) coverage run --branch --source=src -m pytest -m "not audit" $(args)
-	$(PY_RUN_CMD) coverage report
+	$(PY_RUN_CMD) pytest -m "not audit" --cov=src --cov-branch --cov-report= $(DIST_TEST_PARAMS) $(args)
+	$(PY_RUN_CMD) pytest -m "audit" --cov=src --cov-branch --cov-append --cov-report=term $(args)
+
 
 test-coverage-report: ## Open HTML test coverage report
 	$(PY_RUN_CMD) coverage html --directory .coverage_report
@@ -233,9 +239,8 @@ openapi-spec: init-db ## Generate OpenAPI spec
 login: start ## Start shell in running container
 	docker exec -it $(APP_NAME) bash
 
-# Pauses for 5 seconds
-sleep-5:
-	sleep 5
+console: ## Start interactive Python console
+	$(PY_RUN_CMD) python -i -m tool.console.interactive
 
 help: ## Prints the help documentation and info about each command
 	@grep -E '^[/a-zA-Z0-9_-]+:.*?## .*$$' $(MAKEFILE_LIST) | sort | awk 'BEGIN {FS = ":.*?## "}; {printf "\033[36m%-30s\033[0m %s\n", $$1, $$2}'

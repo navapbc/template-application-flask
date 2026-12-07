@@ -12,39 +12,12 @@ import src.app as app_entry
 import tests.src.db.models.factories as factories
 from src.db import models
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
-from src.util.local import load_local_env_vars
 from tests.lib import db_testing
 
 logger = logging.getLogger(__name__)
 
-
-@pytest.fixture(scope="session", autouse=True)
-def env_vars():
-    """
-    Default environment variables for tests to be
-    based on the local.env file. These get set once
-    before all tests run. As "session" is the highest
-    scope, this will run before any other explicit fixtures
-    in a test.
-
-    See: https://docs.pytest.org/en/6.2.x/fixture.html#autouse-order
-
-    To set a different environment variable for a test,
-    use the monkeypatch fixture, for example:
-
-    ```py
-    def test_example(monkeypatch):
-        monkeypatch.setenv("LOG_LEVEL", "debug")
-    ```
-
-    Several monkeypatch fixtures exists below for different
-    scope levels.
-    """
-    load_local_env_vars()
-
-
 ####################
-# Test DB session
+# Monkeypatch setup
 ####################
 
 
@@ -69,6 +42,11 @@ def monkeypatch_module():
     mpatch.undo()
 
 
+####################
+# Test DB session
+####################
+
+
 @pytest.fixture(scope="session")
 def db_client(monkeypatch_session) -> db.DBClient:
     """
@@ -89,7 +67,7 @@ def db_client(monkeypatch_session) -> db.DBClient:
         yield db_client
 
 
-@pytest.fixture
+@pytest.fixture(scope="module")
 def db_session(db_client: db.DBClient) -> db.Session:
     """
     Returns a database session connected to the schema used for the test session.
@@ -109,6 +87,36 @@ def enable_factory_create(monkeypatch, db_session) -> db.Session:
     """
     monkeypatch.setattr(factories, "_db_session", db_session)
     return db_session
+
+
+@pytest.fixture(autouse=True)
+def _db_test_savepoint(request):
+    """
+    Wrap every test that uses the DB in a SAVEPOINT, rolled back after the test.
+
+    Module-scoped fixtures are always set up before this, so their data lands in
+    the module transaction and survives; anything the test itself writes doesn't.
+    """
+    if "db_connection" not in request.fixturenames:
+        yield
+        return
+
+    conn = request.getfixturevalue("db_connection")
+    session = request.getfixturevalue("db_session")
+    # Close out any savepoint the session still has open from module setup, so the
+    # test savepoint sits below everything the test does (commit only releases it)
+    session.commit()
+    savepoint = conn.begin_nested()
+
+    yield
+
+    # End the session's own savepoint first so the test savepoint is innermost
+    session.rollback()
+    if savepoint.is_active:
+        savepoint.rollback()
+    # Drop cached state so the next test reloads objects from the DB, rather than
+    # seeing attribute changes, or rows, from this test
+    session.expire_all()
 
 
 ####################
@@ -131,6 +139,11 @@ def client(app: flask.Flask) -> flask.testing.FlaskClient:
 @pytest.fixture
 def cli_runner(app: flask.Flask) -> flask.testing.CliRunner:
     return app.test_cli_runner()
+
+
+####################
+# Auth
+####################
 
 
 @pytest.fixture

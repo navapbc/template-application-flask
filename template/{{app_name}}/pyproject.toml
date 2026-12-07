@@ -34,14 +34,14 @@ dev = [
     "mypy>=2.1.0,<3.0.0",
     "moto[s3]>=5.2.6,<6",
     "types-pytz>=2026.6.0.20261122",
-    "coverage>=7.18.0,<8",
     "Faker>=40.63.0,<41",
     "factory-boy>=3.3.3,<4",
     "bandit>=1.9.4,<2",
     "pytest>=9.2.0,<10",
-    "pytest-watch>=4.2.0,<5",
     "debugpy>=1.8.1,<2",
     "ruff>=0.17.0,<0.18",
+    "pytest-xdist>=3.8.0,<4",
+    "pytest-cov>=7,<8",
 ]
 
 [tool.uv]
@@ -211,5 +211,15 @@ markers = [
   "audit: mark a test as a security audit log test, to be run isolated from other tests"]
 
 [tool.coverage.run]
-omit = ["src/db/migrations/*.py"]
+omit = [
+  # app_config only runs via the gunicorn script which doesn't happen locally
+  "src/app_config.py",
+  # Migrations aren't run in tests
+  "src/db/migrations/**",
+  # Decodelog is only used for formatting logs locally
+  "src/logs/decodelog.py"
+]
+
+[tool.coverage.report]
+fail_under = 80
 
