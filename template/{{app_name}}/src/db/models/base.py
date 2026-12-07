@@ -1,4 +1,5 @@
 import uuid
+from collections.abc import Iterable
 from datetime import date, datetime
 from decimal import Decimal
 from typing import Any
@@ -65,6 +66,13 @@ class Base(DeclarativeBase):
                 json_valid_dict[key] = value
 
         return json_valid_dict
+
+    def __rich_repr__(self) -> Iterable[tuple[str, Any]]:
+        """Rich repr for interactive console.
+
+        See https://rich.readthedocs.io/en/latest/pretty.html#rich-repr-protocol
+        """
+        return self._dict().items()
 
     @classmethod
     def get_table_name(cls) -> str:
