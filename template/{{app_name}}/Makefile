@@ -184,13 +184,13 @@ test-coverage-report: ## Open HTML test coverage report
 # Formatting and linting
 ##################################################
 
-format: ## Format files
-	$(PY_RUN_CMD) isort --atomic src tests
-	$(PY_RUN_CMD) black src tests
+format: ## Format files (sorts imports, then formats)
+	$(PY_RUN_CMD) ruff check --select I --fix src tests
+	$(PY_RUN_CMD) ruff format src tests bin
 
-format-check: ## Check file formatting
-	$(PY_RUN_CMD) isort --atomic --check-only src tests
-	$(PY_RUN_CMD) black --check src tests
+format-check: ## Check file formatting and import order
+	$(PY_RUN_CMD) ruff check --select I src tests
+	$(PY_RUN_CMD) ruff format --check src tests
 
 lint: lint-py ## Lint
 

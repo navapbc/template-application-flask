@@ -12,7 +12,9 @@
 import datetime
 import json
 import sys
-from typing import Mapping, Optional
+from collections.abc import Mapping
+
+from src.util import datetime_util
 
 RED = "\033[31m"
 GREEN = "\033[32m"
@@ -35,7 +37,7 @@ def main() -> None:
             sys.stdout.write("\r\n")
 
 
-def process_line(line: str) -> Optional[str]:
+def process_line(line: str) -> str | None:
     """Process a line of the log and return the reformatted line."""
     line = line.rstrip()
     if line and line[0] == "{":
@@ -48,7 +50,7 @@ def process_line(line: str) -> Optional[str]:
     return line
 
 
-def decode_json_line(line: str) -> Optional[str]:
+def decode_json_line(line: str) -> str | None:
     """Decode a JSON log line and return the reformatted line."""
     try:
         data = json.loads(line)
@@ -58,7 +60,9 @@ def decode_json_line(line: str) -> Optional[str]:
     name = data.pop("name", "-")
     level = data.pop("levelname", "-")
     func_name = data.pop("funcName", "-")
-    created = datetime.datetime.utcfromtimestamp(float(data.pop("created", 0)))
+    created = datetime.datetime.fromtimestamp(
+        float(data.pop("created", 0)), tz=datetime.timezone.utc
+    )
     message = data.pop("message", "-")
 
     if level == "AUDIT":
@@ -79,14 +83,7 @@ def format_line(
     """Format log fields as a coloured string."""
     logger_name_color = color_for_name(logger_name)
     level_color = color_for_level(level)
-    return "{created}  {logger_name} {func_name:<28} {level} {message} {extra}".format(
-        created=format_datetime(created),
-        logger_name=colorize(logger_name.ljust(36), logger_name_color),
-        func_name=func_name,
-        level=colorize(level.ljust(8), level_color),
-        message=colorize(message.ljust(message_width), level_color),
-        extra=colorize(format_extra(extra), BLUE),
-    )
+    return f"{format_datetime(created)}  {colorize(logger_name.ljust(36), logger_name_color)} {func_name:<28} {colorize(level.ljust(8), level_color)} {colorize(message.ljust(message_width), level_color)} {colorize(format_extra(extra), BLUE)}"
 
 
 def colorize(text: str, color: str) -> str:
@@ -111,7 +108,7 @@ def format_datetime(created: datetime.datetime) -> str:
     global output_dates
     if output_dates is None:
         # Check first line - if over 10h ago, output dates as well as time.
-        output_dates = 36000 < (datetime.datetime.now() - created).total_seconds()
+        output_dates = 36000 < (datetime_util.utcnow() - created).total_seconds()
     if output_dates:
         return created.isoformat(timespec="milliseconds")
     else:
@@ -149,7 +146,7 @@ EXCLUDE_EXTRA = {
 
 def format_extra(data: Mapping[str, str]) -> str:
     return " ".join(
-        "%s=%s" % (key, value)
+        f"{key}={value}"
         for key, value in data.items()
         if key not in EXCLUDE_EXTRA and value is not None
     )

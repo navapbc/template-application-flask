@@ -10,8 +10,10 @@ import sqlalchemy
 from alembic.config import Config
 from alembic.runtime import migration
 
+from src.util import file_util
+
 logger = logging.getLogger(__name__)
-alembic_cfg = Config(os.path.join(os.path.dirname(__file__), "./alembic.ini"))
+alembic_cfg = Config(file_util.join(os.path.dirname(__file__), "./alembic.ini"))
 
 # Override the script_location to be absolute based on this file's directory.
 alembic_cfg.set_main_option("script_location", os.path.dirname(__file__))
@@ -40,11 +42,9 @@ def have_all_migrations_run(db_engine: sqlalchemy.engine.Engine) -> None:
         # Otherwise, don't bother with this - most likely running in a testing environment.
         if current_heads != expected_heads:
             raise Exception(
-                (
-                    "The database schema is not in sync with the migrations."
-                    "Please verify that the migrations have been"
-                    f"run up to {expected_heads}; currently at {current_heads}"
-                )
+                "The database schema is not in sync with the migrations."
+                "Please verify that the migrations have been"
+                f"run up to {expected_heads}; currently at {current_heads}"
             )
 
         logger.info(

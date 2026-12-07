@@ -1,5 +1,5 @@
 import dataclasses
-from typing import Any, Optional
+from typing import Any
 
 from src.pagination.pagination_models import PaginationInfo
 
@@ -8,19 +8,19 @@ from src.pagination.pagination_models import PaginationInfo
 class ValidationErrorDetail:
     type: str
     message: str = ""
-    rule: Optional[str] = None
-    field: Optional[str] = None
-    value: Optional[str] = None  # Do not store PII data here, as it gets logged in some cases
+    rule: str | None = None
+    field: str | None = None
+    value: str | None = None  # Do not store PII data here, as it gets logged in some cases
 
 
 class ValidationException(Exception):
-    __slots__ = ["errors", "message", "data"]
+    __slots__ = ["data", "errors", "message"]
 
     def __init__(
         self,
         errors: list[ValidationErrorDetail],
         message: str = "Invalid request",
-        data: Optional[dict | list[dict]] = None,
+        data: dict | list[dict] | None = None,
     ):
         self.errors = errors
         self.message = message
@@ -32,7 +32,7 @@ class ApiResponse:
     """Base response model for all API responses."""
 
     message: str
-    data: Optional[Any] = None
+    data: Any | None = None
     warnings: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
     errors: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
     status_code: int = 200

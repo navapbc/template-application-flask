@@ -22,8 +22,8 @@ def validate_user_record(user: User, user_expected_values=None):
         for k, v in user_expected_values.items():
             user_v = getattr(user, k)
             if k == "roles":
-                user_role_ids = set([role.role_id for role in user_v])
-                expected_role_ids = set([role.role_id for role in v])
+                user_role_ids = {role.role_id for role in user_v}
+                expected_role_ids = {role.role_id for role in v}
                 assert user_role_ids == expected_role_ids
             else:
                 if isinstance(user_v, datetime):

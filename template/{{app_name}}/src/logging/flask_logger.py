@@ -45,7 +45,7 @@ def init_app(app_logger: logging.Logger, app: flask.Flask) -> None:
     """
 
     # Need to add filters to each of the handlers rather than to the logger itself, since
-    # messages are passed directly to the ancestor loggers’ handlers bypassing any filters
+    # messages are passed directly to the ancestor loggers' handlers bypassing any filters
     # set on the ancestors.
     # See https://docs.python.org/3/library/logging.html#logging.Logger.propagate
     for handler in app_logger.handlers:
@@ -66,10 +66,11 @@ def init_app(app_logger: logging.Logger, app: flask.Flask) -> None:
 
 
 def add_extra_data_to_current_request_logs(
-    data: dict[str, str | int | float | bool | None]
+    data: dict[str, str | int | float | bool | None],
 ) -> None:
     """Add data to every log record for the current request."""
-    assert flask.has_request_context(), "Must be in a request context"
+    if not flask.has_request_context():
+        raise Exception("Must be in a request context")
 
     extra_log_data = getattr(flask.g, EXTRA_LOG_DATA_ATTR, {})
     extra_log_data.update(data)
@@ -124,7 +125,8 @@ def _add_app_context_info_to_log_record(record: logging.LogRecord) -> bool:
     if not flask.has_app_context():
         return True
 
-    assert flask.current_app is not None
+    if flask.current_app is None:
+        raise Exception("Flask app must be initialized to configure logging")
     record.__dict__ |= _get_app_context_info(flask.current_app)
 
     return True
@@ -138,7 +140,6 @@ def _add_request_context_info_to_log_record(record: logging.LogRecord) -> bool:
     if not flask.has_request_context():
         return True
 
-    assert flask.request is not None
     extra_log_data: dict[str, str] = getattr(flask.g, EXTRA_LOG_DATA_ATTR, {})
     record.__dict__.update(extra_log_data)
 

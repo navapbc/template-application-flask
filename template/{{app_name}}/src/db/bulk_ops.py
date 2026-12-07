@@ -4,7 +4,8 @@ Provides a bulk_upsert function for use with
 Postgres and the psycopg library.
 """
 
-from typing import Any, Sequence
+from collections.abc import Sequence
+from typing import Any
 
 import psycopg
 from psycopg import rows, sql
@@ -124,15 +125,13 @@ def _write_from_table_to_table(
         update_condition = sql.SQL("")
 
     columns_sql = sql.SQL(",").join(map(sql.Identifier, columns))
-    update_sql = sql.SQL(",").join(
-        [
-            sql.SQL("{column} = EXCLUDED.{column}").format(
-                column=sql.Identifier(column),
-            )
-            for column in columns
-            if column not in ["id", "number"]
-        ]
-    )
+    update_sql = sql.SQL(",").join([
+        sql.SQL("{column} = EXCLUDED.{column}").format(
+            column=sql.Identifier(column),
+        )
+        for column in columns
+        if column not in ["id", "number"]
+    ])
     query = sql.SQL(
         "INSERT INTO {dest_table}({columns})\
     SELECT {columns} FROM {src_table}\
