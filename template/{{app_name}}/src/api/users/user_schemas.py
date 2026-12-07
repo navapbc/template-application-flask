@@ -1,5 +1,6 @@
 from apiflask import Schema, fields, validators
 
+from src.api.schemas.response_schema import AbstractResponseSchema, PaginationMixinSchema
 from src.constants.lookup_constants import RoleType
 from src.pagination.pagination_schema import PaginationSchema, generate_sorting_schema
 
@@ -50,3 +51,11 @@ class UserSearchSchema(Schema):
 
     sorting = fields.Nested(generate_sorting_schema("UserSortingSchema")())
     paging = fields.Nested(PaginationSchema(), required=True)
+
+
+class UserResponseSchema(AbstractResponseSchema):
+    data = fields.Nested(UserSchema())
+
+
+class UserSearchResponseSchema(AbstractResponseSchema, PaginationMixinSchema):
+    data = fields.List(fields.Nested(UserSchema()))

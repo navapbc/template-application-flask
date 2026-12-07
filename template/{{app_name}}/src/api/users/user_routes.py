@@ -17,7 +17,7 @@ logger = logging.getLogger(__name__)
 
 @user_blueprint.post("/v1/users")
 @user_blueprint.input(user_schemas.UserSchema, arg_name="user_params")
-@user_blueprint.output(user_schemas.UserSchema, status_code=201)
+@user_blueprint.output(user_schemas.UserResponseSchema, status_code=201)
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
 def user_post(db_session: db.Session, user_params: users.CreateUserParams) -> response.ApiResponse:
@@ -34,7 +34,7 @@ def user_post(db_session: db.Session, user_params: users.CreateUserParams) -> re
 # required fields will not be rejected.
 # https://marshmallow.readthedocs.io/en/stable/quickstart.html#partial-loading
 @user_blueprint.input(user_schemas.UserSchema(partial=True), arg_name="patch_user_params")
-@user_blueprint.output(user_schemas.UserSchema)
+@user_blueprint.output(user_schemas.UserResponseSchema)
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
 def user_patch(
@@ -46,7 +46,7 @@ def user_patch(
 
 
 @user_blueprint.get("/v1/users/<uuid:user_id>")
-@user_blueprint.output(user_schemas.UserSchema)
+@user_blueprint.output(user_schemas.UserResponseSchema)
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
 def user_get(db_session: db.Session, user_id: uuid.UUID) -> response.ApiResponse:
@@ -57,8 +57,7 @@ def user_get(db_session: db.Session, user_id: uuid.UUID) -> response.ApiResponse
 
 @user_blueprint.post("/v1/users/search")
 @user_blueprint.input(user_schemas.UserSearchSchema, arg_name="search_params")
-# many=True allows us to return a list of user objects
-@user_blueprint.output(user_schemas.UserSchema(many=True))
+@user_blueprint.output(user_schemas.UserSearchResponseSchema())
 @user_blueprint.auth_required(api_key_auth)
 @flask_db.with_db_session()
 def user_search(db_session: db.Session, search_params: dict) -> response.ApiResponse:

@@ -8,7 +8,6 @@ from src.pagination.pagination_models import PaginationInfo
 class ValidationErrorDetail:
     type: str
     message: str = ""
-    rule: str | None = None
     field: str | None = None
     value: str | None = None  # Do not store PII data here, as it gets logged in some cases
 
