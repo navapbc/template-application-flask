@@ -5,7 +5,6 @@ import alembic.context as context
 import sqlalchemy
 
 import src.adapters.db as db
-import src.logging
 from src.db.models import metadata
 
 # This has to be imported last to avoid a circular import issue
@@ -17,64 +16,67 @@ config = context.config
 
 logger = logging.getLogger("migrations")
 
-# Initialize logging
-with src.logging.init("migrations"):
-    # add your model's MetaData object here
-    # for 'autogenerate' support
-    # from myapp import mymodel
-    # target_metadata = mymodel.Base.metadata
-    target_metadata = metadata
 
-    # other values from the config, defined by the needs of env.py,
-    # can be acquired:
-    # my_important_option = config.get_main_option("my_important_option")
-    # ... etc.
+# add your model's MetaData object here
+# for 'autogenerate' support
+# from myapp import mymodel
+# target_metadata = mymodel.Base.metadata
+target_metadata = metadata
 
-    def include_object(
-        object: sqlalchemy.schema.SchemaItem,
-        name: str | None,
-        type_: str,
-        reflected: bool,
-        compare_to: Any,
-    ) -> bool:
-        if type_ == "schema" and getattr(object, "schema", None) is not None:
-            return False
-        else:
-            return True
+# other values from the config, defined by the needs of env.py,
+# can be acquired:
+# my_important_option = config.get_main_option("my_important_option")
+# ... etc.
 
-    def render_item(type_: str, obj: Any, autogen_context: Any) -> Any:
-        # Alembic tries to set the type of the column as LookupColumn
-        # despite it being derived from the Integer column type,
-        # so force it to be Integer during it's generation process
-        if type_ == "type" and isinstance(obj, LookupColumn):
-            return "sa.Integer()"
 
-        # False means to use the default processing
+def include_object(
+    object: sqlalchemy.schema.SchemaItem,
+    name: str | None,
+    type_: str,
+    reflected: bool,
+    compare_to: Any,
+) -> bool:
+    if type_ == "schema" and getattr(object, "schema", None) is not None:
         return False
+    else:
+        return True
 
-    def run_migrations_online() -> None:
-        """Run migrations in 'online' mode.
 
-        In this scenario we need to create an Engine
-        and associate a connection with the context.
+def render_item(type_: str, obj: Any, autogen_context: Any) -> Any:
+    # Alembic tries to set the type of the column as LookupColumn
+    # despite it being derived from the Integer column type,
+    # so force it to be Integer during it's generation process
+    if type_ == "type" and isinstance(obj, LookupColumn):
+        return "sa.Integer()"
 
-        """
+    # False means to use the default processing
+    return False
 
-        db_client = db.PostgresDBClient()
 
-        with db_client.get_connection() as connection:
-            context.configure(
-                connection=connection,
-                target_metadata=target_metadata,
-                include_schemas=False,
-                include_object=include_object,
-                render_item=render_item,
-                compare_type=True,
-            )
-            with context.begin_transaction():
-                context.run_migrations()
+def run_migrations_online() -> None:
+    """Run migrations in 'online' mode.
 
-    # No need to support running migrations in offline mode.
-    # When running locally we have the local containerized database.
-    # When running in the cloud we'll have the actual cloud database.
-    run_migrations_online()
+    In this scenario we need to create an Engine
+    and associate a connection with the context.
+
+    """
+
+    db_client = db.PostgresDBClient()
+
+    with db_client.get_connection() as connection:
+        context.configure(
+            connection=connection,
+            target_metadata=target_metadata,
+            include_schemas=False,
+            include_object=include_object,
+            render_item=render_item,
+            compare_type=True,
+        )
+        with context.begin_transaction():
+            context.run_migrations()
+
+
+# No need to support running migrations in offline mode.
+# When running locally we have the local containerized database.
+# When running in the cloud we'll have the actual cloud database.
+run_migrations_online()

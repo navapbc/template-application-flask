@@ -18,12 +18,40 @@ Usage:
 """
 
 import logging
+import os
 import time
 
 import flask
 
 logger = logging.getLogger(__name__)
 EXTRA_LOG_DATA_ATTR = "extra_log_data"
+
+_GLOBAL_LOG_CONTEXT: dict = {}
+
+
+def init_general_logging(app_logger: logging.Logger, app_name: str) -> None:
+    """Initialize logging that doesn't depend on a Flask app
+
+    If possible, use init_app instead which is called when we
+    create a flask app, this is only necessary for scripts that
+    aren't possible to run via Flask like our Alembic migrations
+    """
+    # Need to add filters to each of the handlers rather than to the logger itself, since
+    # messages are passed directly to the ancestor loggers' handlers bypassing any filters
+    # set on the ancestors.
+    # See https://docs.python.org/3/library/logging.html#logging.Logger.propagate
+    for handler in app_logger.handlers:
+        handler.addFilter(_add_global_context_info_to_log_record)
+        handler.addFilter(_add_request_context_info_to_log_record)
+
+    # Add some metadata to all log messages globally
+    add_extra_data_to_global_logs({
+        "app.name": app_name,
+        "app_name": "api",
+        "environment": os.environ.get("ENVIRONMENT"),
+    })
+
+    app_logger.info("initialized flask logger")
 
 
 def init_app(app_logger: logging.Logger, app: flask.Flask) -> None:
@@ -44,14 +72,6 @@ def init_app(app_logger: logging.Logger, app: flask.Flask) -> None:
         flask_logger.init_app(logger, app)
     """
 
-    # Need to add filters to each of the handlers rather than to the logger itself, since
-    # messages are passed directly to the ancestor loggers' handlers bypassing any filters
-    # set on the ancestors.
-    # See https://docs.python.org/3/library/logging.html#logging.Logger.propagate
-    for handler in app_logger.handlers:
-        handler.addFilter(_add_app_context_info_to_log_record)
-        handler.addFilter(_add_request_context_info_to_log_record)
-
     # Add request context data to every log record for the current request
     # such as request id, request method, request path, and the matching Flask request url rule
     app.before_request(
@@ -62,7 +82,13 @@ def init_app(app_logger: logging.Logger, app: flask.Flask) -> None:
     app.before_request(_log_start_request)
     app.after_request(_log_end_request)
 
-    app_logger.info("initialized flask logger")
+    init_general_logging(app_logger, app.name)
+
+
+def add_extra_data_to_global_logs(data: dict[str, str | int | float | bool | None]) -> None:
+    """Add metadata to all logs for the rest of the lifecycle of this app process"""
+    global _GLOBAL_LOG_CONTEXT
+    _GLOBAL_LOG_CONTEXT.update(data)
 
 
 def add_extra_data_to_current_request_logs(
@@ -117,21 +143,6 @@ def _log_end_request(response: flask.Response) -> flask.Response:
     return response
 
 
-def _add_app_context_info_to_log_record(record: logging.LogRecord) -> bool:
-    """Add app context data to the log record.
-
-    If there is no app context, then do not add any data.
-    """
-    if not flask.has_app_context():
-        return True
-
-    if flask.current_app is None:
-        raise Exception("Flask app must be initialized to configure logging")
-    record.__dict__ |= _get_app_context_info(flask.current_app)
-
-    return True
-
-
 def _add_request_context_info_to_log_record(record: logging.LogRecord) -> bool:
     """Add request context data to the log record.
 
@@ -144,10 +155,6 @@ def _add_request_context_info_to_log_record(record: logging.LogRecord) -> bool:
     record.__dict__.update(extra_log_data)
 
     return True
-
-
-def _get_app_context_info(app: flask.Flask) -> dict:
-    return {"app.name": app.name}
 
 
 def _get_request_context_info(request: flask.Request) -> dict:
@@ -166,3 +173,10 @@ def _get_request_context_info(request: flask.Request) -> dict:
     for key, value in request.args.items():
         data[f"request.query.{key}"] = value
     return data
+
+
+def _add_global_context_info_to_log_record(record: logging.LogRecord) -> bool:
+    global _GLOBAL_LOG_CONTEXT
+    record.__dict__ |= _GLOBAL_LOG_CONTEXT
+
+    return True
