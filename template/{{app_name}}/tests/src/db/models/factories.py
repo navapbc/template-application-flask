@@ -8,11 +8,13 @@ The factories are based on the `factory_boy` library. See
 https://factoryboy.readthedocs.io/en/latest/ for more information.
 """
 
+import contextlib
 import random
+from collections.abc import Generator
 
 import factory
 import faker
-from sqlalchemy.orm import scoped_session
+from factory.enums import CREATE_STRATEGY
 
 import src.adapters.db as db
 import src.db.models.user_models as user_models
@@ -24,30 +26,9 @@ _db_session: db.Session | None = None
 
 fake = faker.Faker()
 
-
-def get_db_session() -> db.Session:
-    # _db_session is only set in the pytest fixture `enable_factory_create`
-    # so that tests do not unintentionally write to the database.
-    if _db_session is None:
-        raise Exception(
-            """Factory db_session is not initialized.
-
-            If your tests don't need to cover database behavior, consider
-            calling the `build()` method instead of `create()` on the factory to
-            not persist the generated model.
-
-            If running tests that actually need data in the DB, pull in the
-            `enable_factory_create` fixture to initialize the db_session.
-            """
-        )
-
-    return _db_session
-
-
-# The scopefunc ensures that the session gets cleaned up after each test
-# it implicitly calls `remove()` on the session.
-# see https://docs.sqlalchemy.org/en/20/orm/contextual.html
-Session = scoped_session(lambda: get_db_session(), scopefunc=lambda: get_db_session())
+# How many .create()/.create_batch() calls are currently in progress. Only the
+# outermost call (depth 1) commits, see BaseFactory._commit_when_done
+_create_depth = 0
 
 
 class Generators:
@@ -59,8 +40,52 @@ class Generators:
 class BaseFactory(factory.alchemy.SQLAlchemyModelFactory):
     class Meta:
         abstract = True
-        sqlalchemy_session = Session
-        sqlalchemy_session_persistence = "commit"
+        sqlalchemy_session = None
+        # Don't flush/commit per row, _commit_when_done commits everything at the end
+        sqlalchemy_session_persistence = None
+
+    @classmethod
+    def _create(cls, model_class, *args, **kwargs):
+        cls._meta.sqlalchemy_session = _db_session
+        if _db_session is None:
+            raise RuntimeError(
+                "No DB session set for factories, use the enable_factory_create fixture "
+                "or use .build() instead of .create()"
+            )
+        return super()._create(model_class, *args, **kwargs)
+
+    @classmethod
+    def _generate(cls, strategy, params):
+        if strategy != CREATE_STRATEGY:
+            return super()._generate(strategy, params)
+
+        with cls._commit_when_done():
+            return super()._generate(strategy, params)
+
+    @classmethod
+    def create_batch(cls, size, **kwargs):
+        with cls._commit_when_done():
+            return super().create_batch(size, **kwargs)
+
+    @staticmethod
+    @contextlib.contextmanager
+    def _commit_when_done() -> Generator[None]:
+        """
+        Commit when the outermost create call finishes, nested calls don't commit.
+
+        This makes it so our factories no longer commit every part of a factory
+        chain (eg. subfactories or related factories), and instead the commit occurs
+        only at the end.
+        """
+        global _create_depth
+        _create_depth += 1
+        try:
+            yield
+            # Nothing is committed if creation fails partway through
+            if _create_depth == 1 and _db_session is not None:
+                _db_session.commit()
+        finally:
+            _create_depth -= 1
 
 
 class RoleFactory(BaseFactory):
