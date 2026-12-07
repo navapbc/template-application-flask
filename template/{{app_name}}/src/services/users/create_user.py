@@ -2,12 +2,9 @@ from datetime import date
 from typing import TypedDict
 
 from src.adapters.db import Session
-from src.db.models import user_models
-from src.db.models.user_models import Role, User
-
-
-class RoleParams(TypedDict):
-    type: user_models.RoleType
+from src.constants.lookup_constants import RoleType
+from src.db.models.user_models import User
+from src.services.users.get_user import get_user
 
 
 class CreateUserParams(TypedDict):
@@ -17,7 +14,7 @@ class CreateUserParams(TypedDict):
     phone_number: str
     date_of_birth: date
     is_active: bool
-    roles: list[RoleParams]
+    roles: list[RoleType]
 
 
 # TODO: separate controller and service concerns
@@ -26,7 +23,6 @@ class CreateUserParams(TypedDict):
 # https://github.com/navapbc/template-application-flask/issues/52
 def create_user(db_session: Session, user_params: CreateUserParams) -> User:
     with db_session.begin():
-        # TODO: move this code to service and/or persistence layer
         user = User(
             first_name=user_params["first_name"],
             middle_name=user_params["middle_name"],
@@ -34,7 +30,10 @@ def create_user(db_session: Session, user_params: CreateUserParams) -> User:
             phone_number=user_params["phone_number"],
             date_of_birth=user_params["date_of_birth"],
             is_active=user_params["is_active"],
-            roles=[Role(type=role["type"]) for role in user_params["roles"]],
+            roles=user_params["roles"],
         )
         db_session.add(user)
-    return user
+
+    # call get_user for the return to fetch any DB generated values back
+    # and handle loading the role relationship
+    return get_user(db_session, user.id)

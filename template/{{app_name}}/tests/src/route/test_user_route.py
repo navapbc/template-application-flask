@@ -4,9 +4,11 @@ import uuid
 
 import faker
 import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 from src.db.models.user_models import RoleType, User
-from tests.src.db.models.factories import RoleFactory, UserFactory
+from tests.src.db.models.factories import UserFactory
 from tests.src.util.parametrize_utils import powerset
 
 fake = faker.Faker()
@@ -20,7 +22,7 @@ def get_base_request():
         "date_of_birth": "2022-01-01",
         "phone_number": "123-456-7890",
         "is_active": True,
-        "roles": [{"type": "ADMIN"}, {"type": "USER"}],
+        "roles": ["ADMIN", "USER"],
     }
 
 
@@ -63,7 +65,7 @@ def created_user(client, api_auth_token, base_request):
 
 test_create_and_get_user_data = [
     pytest.param([], id="empty roles"),
-    pytest.param([{"type": "ADMIN"}, {"type": "USER"}], id="all roles"),
+    pytest.param(["USER", "ADMIN"], id="all roles"),
 ]
 
 
@@ -133,11 +135,11 @@ test_create_user_bad_request_data = [
         id="invalid types",
     ),
     pytest.param(
-        get_base_request() | {"roles": [{"type": "Mime"}, {"type": "Clown"}]},
+        get_base_request() | {"roles": ["Mime", "Clown"]},
         {
             "roles": {
-                "0": {"type": ["Must be one of: USER, ADMIN."]},
-                "1": {"type": ["Must be one of: USER, ADMIN."]},
+                "0": ["Must be one of: USER, ADMIN."],
+                "1": ["Must be one of: USER, ADMIN."],
             }
         },
         id="invalid role type",
@@ -168,16 +170,18 @@ def test_patch_user(client, api_auth_token, created_user):
     }
 
     assert patch_response.status_code == 200
+    patch_response_data["roles"] = sorted(patch_response_data["roles"])
     assert patch_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
     get_response_data = get_response.get_json()["data"]
 
+    get_response_data["roles"] = sorted(get_response_data["roles"])
     assert get_response_data == expected_response_data
 
 
-@pytest.mark.parametrize("initial_roles", list(powerset([{"type": "ADMIN"}, {"type": "USER"}])))
-@pytest.mark.parametrize("updated_roles", list(powerset([{"type": "ADMIN"}, {"type": "USER"}])))
+@pytest.mark.parametrize("initial_roles", list(powerset(["ADMIN", "USER"])))
+@pytest.mark.parametrize("updated_roles", list(powerset(["ADMIN", "USER"])))
 def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, updated_roles):
     post_request = {
         **base_request,
@@ -205,13 +209,17 @@ def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, u
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
     get_response_data = get_response.get_json()["data"]
 
+    get_response_data["roles"] = sorted(get_response_data["roles"])
     assert get_response_data == expected_response_data
 
 
 @pytest.fixture
 def setup_search_user_test(db_session, enable_factory_create):
     # Delete all users before the search test to avoid finding records from other tests
-    db_session.query(User).delete()
+    records = db_session.scalars(select(User).options(selectinload("*")))
+
+    for record in records:
+        db_session.delete(record)
 
     # Create a variety of users that we can search against
 
@@ -220,17 +228,15 @@ def setup_search_user_test(db_session, enable_factory_create):
     UserFactory.create(phone_number="111-111-1111", is_active=False, roles=[])
 
     # Just a user
-    user = UserFactory.create(phone_number="222-222-2222", is_active=True, roles=[])
-    RoleFactory.create(user=user, type=RoleType.USER)
+    UserFactory.create(phone_number="222-222-2222", is_active=True, roles=[RoleType.USER])
 
     # Just an admin
-    user = UserFactory.create(phone_number="222-222-2222", is_active=False, roles=[])
-    RoleFactory.create(user=user, type=RoleType.ADMIN)
+    UserFactory.create(phone_number="222-222-2222", is_active=False, roles=[RoleType.ADMIN])
 
     # User and admin
-    user = UserFactory.create(phone_number="333-333-3333", is_active=True, roles=[])
-    RoleFactory.create(user=user, type=RoleType.USER)
-    RoleFactory.create(user=user, type=RoleType.ADMIN)
+    UserFactory.create(
+        phone_number="333-333-3333", is_active=True, roles=[RoleType.USER, RoleType.ADMIN]
+    )
 
 
 @dataclasses.dataclass

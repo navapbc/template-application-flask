@@ -8,6 +8,9 @@ import src.adapters.db as db
 import src.logging
 from src.db.models import metadata
 
+# This has to be imported last to avoid a circular import issue
+from src.adapters.db.lookup.lookup_column import LookupColumn  # isort: skip
+
 # this is the Alembic Config object, which provides
 # access to the values within the .ini file in use.
 config = context.config
@@ -39,6 +42,16 @@ with src.logging.init("migrations"):
         else:
             return True
 
+    def render_item(type_: str, obj: Any, autogen_context: Any) -> Any:
+        # Alembic tries to set the type of the column as LookupColumn
+        # despite it being derived from the Integer column type,
+        # so force it to be Integer during it's generation process
+        if type_ == "type" and isinstance(obj, LookupColumn):
+            return "sa.Integer()"
+
+        # False means to use the default processing
+        return False
+
     def run_migrations_online() -> None:
         """Run migrations in 'online' mode.
 
@@ -55,6 +68,7 @@ with src.logging.init("migrations"):
                 target_metadata=target_metadata,
                 include_schemas=False,
                 include_object=include_object,
+                render_item=render_item,
                 compare_type=True,
             )
             with context.begin_transaction():

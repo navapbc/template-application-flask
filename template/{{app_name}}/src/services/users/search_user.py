@@ -35,7 +35,7 @@ def _search_user(
     # Create the base select statement
     stmt = (
         select(User)
-        .options(selectinload(User.roles))
+        .options(selectinload(User.link_roles))
         .order_by(sort_fn(search_user_params.sorting.order_by))
     )
 
@@ -47,11 +47,11 @@ def _search_user(
         stmt = stmt.where(User.is_active == search_user_params.is_active)
 
     if search_user_params.role_type is not None:
-        stmt = stmt.join(Role).where(Role.type == search_user_params.role_type)
+        stmt = stmt.join(Role).where(Role.role_type == search_user_params.role_type)
 
     # Call the paginator and fetch pagination info to return
     paginator: Paginator[User] = Paginator(
-        stmt, db_session, page_size=search_user_params.paging.page_size
+        User, stmt, db_session, page_size=search_user_params.paging.page_size
     )
     users = paginator.page_at(page_offset=search_user_params.paging.page_offset)
     pagination_info = PaginationInfo.from_pagination_models(search_user_params, paginator)

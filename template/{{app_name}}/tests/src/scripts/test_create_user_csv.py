@@ -4,6 +4,8 @@ import re
 
 import flask.testing
 import pytest
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 import src.adapters.db as db
 from src.db.models.user_models import User
@@ -16,14 +18,28 @@ def prepopulate_user_table(enable_factory_create, db_session: db.Session) -> lis
     # First make sure the table is empty, as other tests may have inserted data
     # and this test expects a clean slate (unlike most tests that are designed to
     # be isolated from other tests)
-    db_session.query(User).delete()
+    records = db_session.scalars(select(User).options(selectinload("*")))
+
+    for record in records:
+        db_session.delete(record)
+
+    from src.constants.lookup_constants import RoleType
+
     return [
-        UserFactory.create(first_name="Jon", last_name="Doe", is_active=True),
-        UserFactory.create(first_name="Jane", last_name="Doe", is_active=False),
+        UserFactory.create(
+            first_name="Jon", last_name="Doe", is_active=True, roles=[RoleType.ADMIN, RoleType.USER]
+        ),
+        UserFactory.create(
+            first_name="Jane",
+            last_name="Doe",
+            is_active=False,
+            roles=[RoleType.ADMIN, RoleType.USER],
+        ),
         UserFactory.create(
             first_name="Alby",
             last_name="Testin",
             is_active=True,
+            roles=[RoleType.ADMIN, RoleType.USER],
         ),
     ]
 

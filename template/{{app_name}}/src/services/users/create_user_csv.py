@@ -1,8 +1,11 @@
 import csv
 import logging
+from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 
 from smart_open import open as smart_open
+from sqlalchemy import select
+from sqlalchemy.orm import selectinload
 
 import src.adapters.db as db
 from src.db.models.user_models import User
@@ -31,9 +34,16 @@ def create_user_csv(db_session: db.Session, output_file_path: str) -> None:
     generate_csv_file(csv_records, output_file_path)
 
 
-def get_user_records(db_session: db.Session) -> list[User]:
+def get_user_records(db_session: db.Session) -> Sequence[User]:
     logger.info("Fetching user records from DB")
-    user_records = db_session.query(User).all()
+    user_records = (
+        db_session
+        .execute(
+            select(User).options(selectinload(User.link_roles)).order_by(User.first_name.desc())
+        )
+        .scalars()
+        .all()
+    )
 
     record_count = len(user_records)
     logger.info(
@@ -61,14 +71,14 @@ def generate_csv_file(records: list[UserCsvRecord], output_file_path: str) -> No
     logger.info("Successfully created user role CSV at %s", output_file_path)
 
 
-def convert_user_records_for_csv(records: list[User]) -> list[UserCsvRecord]:
+def convert_user_records_for_csv(records: Sequence[User]) -> list[UserCsvRecord]:
     logger.info("Converting user role records to CSV format")
     out_records: list[UserCsvRecord] = []
     out_records.append(USER_CSV_RECORD_HEADERS)
 
     for user in records:
         user_name = " ".join([user.first_name, user.last_name])
-        roles = " ".join([role.type for role in user.roles]) if user.roles else ""
+        roles = " ".join(sorted(user.roles)) if user.roles else ""
 
         out_records.append(
             UserCsvRecord(
