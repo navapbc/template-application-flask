@@ -3,19 +3,20 @@ import logging
 import click
 
 import src.adapters.db as db
-import src.adapters.db.flask_db as flask_db
 import src.services.users as user_service
-from src.api.users.user_blueprint import user_blueprint
+from src.cli.cli_context import with_db_session
 from src.util import file_util
 from src.util.datetime_util import utcnow
 
 logger = logging.getLogger(__name__)
 
-user_blueprint.cli.help = "User commands"
+
+@click.group("user", help="User commands")
+def user_cli() -> None:
+    pass
 
 
-@user_blueprint.cli.command("create-csv", help="Create a CSV of all users and their roles")
-@flask_db.with_db_session()
+@user_cli.command("create-csv", help="Create a CSV of all users and their roles")
 @click.option(
     "--dir",
     default=".",
@@ -26,6 +27,7 @@ user_blueprint.cli.help = "User commands"
     default=None,
     help="Filename to save output file as. Defaults to '[timestamp]-user-roles.csv.",
 )
+@with_db_session()
 def create_csv(db_session: db.Session, dir: str, filename: str | None) -> None:
     if filename is None:
         filename = utcnow().strftime("%Y-%m-%d-%H-%M-%S") + "-user-roles.csv"

@@ -2,15 +2,18 @@ import logging
 
 import _pytest.monkeypatch
 import boto3
-import flask
-import flask.testing
+import click.testing
+import fastapi
 import moto
 import pytest
+from fastapi.testclient import TestClient
 
 import src.adapters.db as db
 import src.app as app_entry
 import tests.src.db.models.factories as factories
-from src.adapters.db import flask_db
+from src.adapters.db import fastapi_db
+from src.cli.cli_context import CliContext
+from src.cli.main import cli
 from src.db import models
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
 from tests.lib import db_testing
@@ -100,7 +103,7 @@ def db_connection(db_client, app, monkeypatch_module):
     """
     with db_client.get_connection() as conn:
         outer_transaction = conn.begin()
-        for client_to_patch in (db_client, flask_db.get_db(app)):
+        for client_to_patch in (db_client, fastapi_db.get_db(app)):
             db_testing.bind_sessions_to_connection(monkeypatch_module, client_to_patch, conn)
 
         yield conn
@@ -146,7 +149,7 @@ def _db_test_savepoint(request):
 # Make app session scoped so the database connection pool is only created once
 # for the test session. This speeds up the tests.
 @pytest.fixture(scope="session")
-def app(db_client) -> flask.Flask:
+def app(db_client) -> fastapi.FastAPI:
     return app_entry.create_app()
 
 
@@ -154,13 +157,24 @@ def app(db_client) -> flask.Flask:
 # transaction (and each test's savepoint), so anything written through the API is
 # rolled back rather than committed to the shared schema.
 @pytest.fixture
-def client(app: flask.Flask, db_connection) -> flask.testing.FlaskClient:
-    return app.test_client()
+def client(app: fastapi.FastAPI, db_connection) -> TestClient:
+    return TestClient(app)
+
+
+class AppCliRunner(click.testing.CliRunner):
+    """Runs commands from our root CLI group using the test DB client"""
+
+    def __init__(self, cli_context: CliContext):
+        super().__init__()
+        self.cli_context = cli_context
+
+    def invoke(self, args, **kwargs) -> click.testing.Result:  # type: ignore[override]
+        return super().invoke(cli, args, obj=self.cli_context, **kwargs)
 
 
 @pytest.fixture
-def cli_runner(app: flask.Flask, db_connection) -> flask.testing.CliRunner:
-    return app.test_cli_runner()
+def cli_runner(db_client: db.DBClient, db_connection) -> AppCliRunner:
+    return AppCliRunner(CliContext(_db_client=db_client))
 
 
 ####################

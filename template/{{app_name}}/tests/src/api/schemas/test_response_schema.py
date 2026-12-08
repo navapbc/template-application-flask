@@ -8,17 +8,12 @@ from src.api.schemas.base_schema import ResponseSchema
 from src.api.schemas.response_schema import (
     ApiResponseSchema,
     PaginatedApiResponseSchema,
-    _get_schema_name,
 )
 from src.pagination.pagination_models import PaginationInfo, SortDirection
 
 
 class DummySchema(ResponseSchema):
     name: str = Field(description="A name")
-
-
-class OtherSchema(ResponseSchema):
-    count: int = Field(description="A count")
 
 
 PAGINATION_INFO = PaginationInfo(
@@ -32,75 +27,8 @@ PAGINATION_INFO = PaginationInfo(
 
 
 #####################################
-# _get_schema_name
+# Parametrization
 #####################################
-
-
-@pytest.mark.parametrize(
-    "param,expected_name",
-    [
-        # None, in either form, gets a readable name
-        (None, "NullData"),
-        (type(None), "NullData"),
-        # Plain classes use their own name
-        (DummySchema, "DummySchema"),
-        (str, "str"),
-        (int, "int"),
-        # Generics put the args first, then the capitalized origin
-        (list[DummySchema], "DummySchemaList"),
-        (list[str], "strList"),
-        (list[None], "NullDataList"),
-        (set[str], "strSet"),
-        (dict[str, DummySchema], "strDummySchemaDict"),
-        (tuple[DummySchema, OtherSchema], "DummySchemaOtherSchemaTuple"),
-        # Nested generics
-        (list[list[DummySchema]], "DummySchemaListList"),
-        (dict[str, list[DummySchema]], "strDummySchemaListDict"),
-        # Unions, including optional, in every spelling
-        (DummySchema | None, "DummySchemaNullDataUnion"),
-        (DummySchema | OtherSchema, "DummySchemaOtherSchemaUnion"),
-        (list[DummySchema | None], "DummySchemaNullDataUnionList"),
-    ],
-)
-def test_get_schema_name(param: Any, expected_name: str) -> None:
-    assert _get_schema_name(param) == expected_name
-
-
-#####################################
-# ApiResponseSchema naming
-#####################################
-
-
-@pytest.mark.parametrize(
-    "param,expected_name",
-    [
-        (DummySchema, "DummySchemaResponse"),
-        (list[DummySchema], "DummySchemaListResponse"),
-        (None, "NullDataResponse"),
-        (DummySchema | None, "DummySchemaNullDataUnionResponse"),
-        (dict[str, DummySchema], "strDummySchemaDictResponse"),
-        (str, "strResponse"),
-    ],
-)
-def test_api_response_schema_name(param: Any, expected_name: str) -> None:
-    schema = ApiResponseSchema[param]
-    assert schema.__name__ == expected_name
-    # The name is what ends up as the OpenAPI component name
-    assert schema.model_json_schema(mode="serialization")["title"] == expected_name
-
-
-@pytest.mark.parametrize(
-    "param,expected_name",
-    [
-        (DummySchema, "DummySchemaPaginatedResponse"),
-        (str, "strPaginatedResponse"),
-        (DummySchema | None, "DummySchemaNullDataUnionPaginatedResponse"),
-    ],
-)
-def test_paginated_api_response_schema_name(param: Any, expected_name: str) -> None:
-    schema = PaginatedApiResponseSchema[param]
-    assert schema.__name__ == expected_name
-    assert schema.model_json_schema(mode="serialization")["title"] == expected_name
 
 
 def test_parametrized_schemas_are_cached() -> None:
@@ -109,17 +37,6 @@ def test_parametrized_schemas_are_cached() -> None:
     assert ApiResponseSchema[DummySchema] is ApiResponseSchema[DummySchema]
     assert ApiResponseSchema[None] is ApiResponseSchema[None]
     assert PaginatedApiResponseSchema[DummySchema] is PaginatedApiResponseSchema[DummySchema]
-
-
-def test_different_params_get_distinct_names() -> None:
-    names = {
-        ApiResponseSchema[DummySchema].__name__,
-        ApiResponseSchema[list[DummySchema]].__name__,
-        ApiResponseSchema[DummySchema | None].__name__,
-        ApiResponseSchema[None].__name__,
-        PaginatedApiResponseSchema[DummySchema].__name__,
-    }
-    assert len(names) == 5
 
 
 #####################################
@@ -220,7 +137,7 @@ class DummyResponse:
 
 
 def test_api_response_schema_from_attributes() -> None:
-    # Routes return plain objects (ApiResponse / DB models) rather than dicts
+    # Routes build responses from plain objects (DB models) rather than dicts
     response = ApiResponseSchema[list[DummySchema]].model_validate(
         DummyResponse(message="Success", data=[DummyRecord("bob"), DummyRecord("alice")])
     )

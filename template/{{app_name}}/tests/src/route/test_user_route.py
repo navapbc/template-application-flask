@@ -50,6 +50,18 @@ def get_search_request(
     return req
 
 
+def get_field_errors(response) -> dict[str, list[str]]:
+    """Group the errors of a validation error response by field, eg. {"first_name": ["Field required"]}"""
+    response_json = response.json()
+    assert response_json["message"] == "Validation error"
+    assert response_json["status_code"] == 422
+
+    field_errors: dict[str, list[str]] = {}
+    for error in response_json["errors"]:
+        field_errors.setdefault(error["field"], []).append(error["message"])
+    return field_errors
+
+
 @pytest.fixture
 def base_request():
     return get_base_request()
@@ -58,7 +70,7 @@ def base_request():
 @pytest.fixture
 def created_user(client, api_auth_token, base_request):
     response = client.post("/v1/users", json=base_request, headers={"X-Auth": api_auth_token})
-    return response.get_json()["data"]
+    return response.json()["data"]
 
 
 test_create_and_get_user_data = [
@@ -75,7 +87,7 @@ def test_create_and_get_user(client, base_request, api_auth_token, roles):
         "roles": roles,
     }
     post_response = client.post("/v1/users", json=request, headers={"X-Auth": api_auth_token})
-    post_response_data = post_response.get_json()["data"]
+    post_response_data = post_response.json()["data"]
     expected_response = {
         **request,
         "id": post_response_data["id"],
@@ -89,12 +101,12 @@ def test_create_and_get_user(client, base_request, api_auth_token, roles):
     assert post_response_data["updated_at"] is not None
 
     # Get the user
-    user_id = post_response.get_json()["data"]["id"]
+    user_id = post_response.json()["data"]["id"]
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
 
     assert get_response.status_code == 200
 
-    get_response_data = get_response.get_json()["data"]
+    get_response_data = get_response.json()["data"]
     assert get_response_data == expected_response
 
 
@@ -161,8 +173,7 @@ def test_create_user_bad_request(client, api_auth_token, request_data, expected_
     response = client.post("/v1/users", json=request_data, headers={"X-Auth": api_auth_token})
     assert response.status_code == 422
 
-    response_data = response.get_json()["detail"]["json"]
-    assert response_data == expected_response_data
+    assert get_field_errors(response) == expected_response_data
 
 
 def test_put_user(client, api_auth_token, created_user):
@@ -171,7 +182,7 @@ def test_put_user(client, api_auth_token, created_user):
     put_response = client.put(
         f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
     )
-    put_response_data = put_response.get_json()["data"]
+    put_response_data = put_response.json()["data"]
     expected_response_data = {
         **put_request,
         "id": user_id,
@@ -183,7 +194,7 @@ def test_put_user(client, api_auth_token, created_user):
     assert put_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
-    assert get_response.get_json()["data"] == expected_response_data
+    assert get_response.json()["data"] == expected_response_data
 
 
 def test_put_user_clears_omitted_optional_fields(client, api_auth_token, created_user):
@@ -198,10 +209,10 @@ def test_put_user_clears_omitted_optional_fields(client, api_auth_token, created
         f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
     )
     assert put_response.status_code == 200
-    assert put_response.get_json()["data"]["middle_name"] is None
+    assert put_response.json()["data"]["middle_name"] is None
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
-    assert get_response.get_json()["data"]["middle_name"] is None
+    assert get_response.json()["data"]["middle_name"] is None
 
 
 def test_put_user_requires_all_fields(client, api_auth_token, created_user):
@@ -214,7 +225,7 @@ def test_put_user_requires_all_fields(client, api_auth_token, created_user):
     )
 
     assert put_response.status_code == 422
-    assert put_response.get_json()["detail"]["json"] == {
+    assert get_field_errors(put_response) == {
         "last_name": ["Field required"],
         "phone_number": ["Field required"],
         "date_of_birth": ["Field required"],
@@ -232,14 +243,14 @@ def test_put_user_roles(client, base_request, api_auth_token, initial_roles, upd
     }
     created_user = client.post(
         "/v1/users", json=post_request, headers={"X-Auth": api_auth_token}
-    ).get_json()["data"]
+    ).json()["data"]
     user_id = created_user["id"]
 
     put_request = {**base_request, "roles": updated_roles}
     put_response = client.put(
         f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
     )
-    put_response_data = put_response.get_json()["data"]
+    put_response_data = put_response.json()["data"]
     expected_response_data = {
         **created_user,
         "roles": updated_roles,
@@ -251,7 +262,7 @@ def test_put_user_roles(client, base_request, api_auth_token, initial_roles, upd
     assert put_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
-    get_response_data = get_response.get_json()["data"]
+    get_response_data = get_response.json()["data"]
 
     get_response_data["roles"] = sorted(get_response_data["roles"])
     assert get_response_data == expected_response_data
@@ -356,7 +367,7 @@ def test_search_user(
     # See that fixture for specific values we're querying against
     resp = client.post("/v1/users/search", json=search_request, headers={"X-Auth": api_auth_token})
 
-    search_response = resp.get_json()
+    search_response = resp.json()
     assert resp.status_code == 200
 
     pagination_info = search_response["pagination_info"]
@@ -391,10 +402,10 @@ def test_unauthorized(client, method, url, body, api_auth_token):
     expected_message = (
         "The server could not verify that you are authorized to access the URL requested"
     )
-    response = getattr(client, method)(url, json=body, headers={"X-Auth": "incorrect token"})
+    response = client.request(method, url, json=body, headers={"X-Auth": "incorrect token"})
 
     assert response.status_code == 401
-    assert response.get_json()["message"] == expected_message
+    assert response.json()["message"] == expected_message
 
 
 test_not_found_data = [
@@ -407,7 +418,23 @@ test_not_found_data = [
 def test_not_found(client, api_auth_token, method, body):
     user_id = uuid.uuid4()
     url = f"/v1/users/{user_id}"
-    response = getattr(client, method)(url, json=body, headers={"X-Auth": api_auth_token})
+    response = client.request(method, url, json=body, headers={"X-Auth": api_auth_token})
 
     assert response.status_code == 404
-    assert response.get_json()["message"] == f"Could not find user with ID {user_id}"
+    assert response.json()["message"] == f"Could not find user with ID {user_id}"
+
+
+def test_missing_auth_header(client, api_auth_token):
+    response = client.get(f"/v1/users/{uuid.uuid4()}")
+
+    assert response.status_code == 401
+    assert response.json()["message"] == (
+        "The server could not verify that you are authorized to access the URL requested"
+    )
+
+
+def test_invalid_user_id(client, api_auth_token):
+    response = client.get("/v1/users/not-a-uuid", headers={"X-Auth": api_auth_token})
+
+    assert response.status_code == 422
+    assert list(get_field_errors(response).keys()) == ["user_id"]

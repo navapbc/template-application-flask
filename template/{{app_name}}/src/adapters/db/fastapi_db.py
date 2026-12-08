@@ -1,126 +1,109 @@
 """
-This module has functionality to extend Flask with a database client.
+This module has functionality to extend FastAPI with a database client.
 
-To initialize this flask extension, call register_db_client() with an instance
-of a Flask app and an instance of a DBClient.
+To initialize, call register_db_client() with an instance
+of a FastAPI app and an instance of a DBClient.
 
 Example:
     import src.adapters.db as db
-    import src.adapters.db.flask_db as flask_db
+    import src.adapters.db.fastapi_db as fastapi_db
 
     db_client = db.PostgresDBClient()
-    app = APIFlask(__name__)
-    flask_db.register_db_client(db_client, app)
+    app = FastAPI()
+    fastapi_db.register_db_client(db_client, app)
 
-Then, in a request handler, use the with_db_session decorator to get a
+Then, in a request handler, use the DbSession dependency to get a
 new database session that lasts for the duration of the request.
 
 Example:
-    import src.adapters.db as db
-    import src.adapters.db.flask_db as flask_db
+    from src.adapters.db.fastapi_db import DbSession
 
-    @app.route("/health")
-    @flask_db.with_db_session
-    def health(db_session: db.Session):
+    @router.get("/health")
+    def health(db_session: DbSession):
         with db_session.begin():
             ...
 
+If you registered a client under a different name, build a dependency for it
+with with_db_session():
+
+    LegacyDbSession = Annotated[db.Session, Depends(fastapi_db.with_db_session("legacy_db"))]
 
 Alternatively, if you want to get the database client directly, use the get_db
 function.
 
 Example:
-    from flask import current_app
-    import src.adapters.db.flask_db as flask_db
+    from fastapi import Request
+    import src.adapters.db.fastapi_db as fastapi_db
 
-    @app.route("/health")
-    def health():
-        db_client = flask_db.get_db(current_app)
+    @router.get("/health")
+    def health(request: Request):
+        db_client = fastapi_db.get_db(request.app)
         # db_client.get_connection() or db_client.get_session()
 """
 
-from collections.abc import Callable
-from functools import wraps
-from typing import Concatenate, ParamSpec, TypeVar
+from collections.abc import Callable, Iterator
+from typing import Annotated
 
-from flask import Flask, current_app
+from fastapi import Depends, FastAPI, Request
 
 import src.adapters.db as db
 from src.adapters.db.client import DBClient
 
-_FLASK_EXTENSION_KEY_PREFIX = "db"
 _DEFAULT_CLIENT_NAME = "default"
+_APP_STATE_KEY = "db_clients"
 
 
 def register_db_client(
-    db_client: DBClient, app: Flask, client_name: str = _DEFAULT_CLIENT_NAME
+    db_client: DBClient, app: FastAPI, client_name: str = _DEFAULT_CLIENT_NAME
 ) -> None:
-    """Initialize the Flask app.
-
-    Add the database to the Flask app's extensions so that it can be
-    accessed by request handlers using the current app context.
+    """Add the database client to the app's state so that it can be
+    accessed by request handlers.
 
     If you use multiple DB clients, you can differentiate them by
     specifying a client_name.
 
     see get_db
     """
-    flask_extension_key = f"{_FLASK_EXTENSION_KEY_PREFIX}{client_name}"
-    app.extensions[flask_extension_key] = db_client
+    db_clients: dict[str, DBClient] = getattr(app.state, _APP_STATE_KEY, {})
+    db_clients[client_name] = db_client
+    setattr(app.state, _APP_STATE_KEY, db_clients)
 
 
-def get_db(app: Flask, client_name: str = _DEFAULT_CLIENT_NAME) -> DBClient:
-    """Get the database connection for the given Flask app.
-
-    Use this in request handlers to access the database from the active Flask app.
+def get_db(app: FastAPI, client_name: str = _DEFAULT_CLIENT_NAME) -> DBClient:
+    """Get the database client for the given FastAPI app.
 
     Specify the same client_name as used in register_db_client to get the correct client
-
-    Example:
-        from flask import current_app
-        import src.adapters.db.flask_db as flask_db
-
-        @app.route("/health")
-        def health():
-            db_client = flask_db.get_db(current_app)
     """
-    flask_extension_key = f"{_FLASK_EXTENSION_KEY_PREFIX}{client_name}"
-    return app.extensions[flask_extension_key]
-
-
-P = ParamSpec("P")
-T = TypeVar("T")
+    return getattr(app.state, _APP_STATE_KEY)[client_name]
 
 
 def with_db_session(
-    *, client_name: str = _DEFAULT_CLIENT_NAME
-) -> Callable[[Callable[Concatenate[db.Session, P], T]], Callable[P, T]]:
-    """Decorator for functions that need a database session.
+    client_name: str = _DEFAULT_CLIENT_NAME,
+) -> Callable[[Request], Iterator[db.Session]]:
+    """Build a FastAPI dependency that provides a database session.
 
-    This decorator will create a new session object and pass it to the function
-    as the first positional argument. A transaction is not started automatically.
+    A new session is created for each request and closed once the request
+    finishes. A transaction is not started automatically.
     To start a transaction use db_session.begin()
 
     Usage:
-        @with_db_session()
-        def foo(db_session: db.Session):
+        @router.get("/foo")
+        def foo(db_session: Annotated[db.Session, Depends(with_db_session())]):
             ...
 
-        @with_db_session()
-        def bar(db_session: db.Session, x, y):
+        @router.get("/bar")
+        def bar(db_session: Annotated[db.Session, Depends(with_db_session("legacy_db"))]):
             ...
 
-        @with_db_session(client_name="legacy_db")
-        def fiz(db_session: db.Session, x, y, z):
-            ...
+    For the default client, prefer the DbSession alias below.
     """
 
-    def decorator(f: Callable[Concatenate[db.Session, P], T]) -> Callable[P, T]:
-        @wraps(f)
-        def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
-            with get_db(current_app, client_name=client_name).get_session() as session:
-                return f(session, *args, **kwargs)
+    def get_db_session(request: Request) -> Iterator[db.Session]:
+        with get_db(request.app, client_name=client_name).get_session() as session:
+            yield session
 
-        return wrapper
+    return get_db_session
 
-    return decorator
+
+# Type alias for injecting a session from the default DB client into a route
+DbSession = Annotated[db.Session, Depends(with_db_session())]

@@ -1,10 +1,4 @@
-from src.api.users.user_blueprint import user_blueprint
+from src.api.users.user_commands import user_cli
+from src.api.users.user_routes import user_router
 
-# import user_commands module to register the CLI commands on the user_blueprint
-import src.api.users.user_commands  # ruff: ignore[unused-import] isort:skip
-
-# import user_commands module to register the API routes on the user_blueprint
-import src.api.users.user_routes  # ruff: ignore[unused-import] isort:skip
-
-
-__all__ = ["user_blueprint"]
+__all__ = ["user_cli", "user_router"]

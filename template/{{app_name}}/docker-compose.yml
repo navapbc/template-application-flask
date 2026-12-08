@@ -24,7 +24,7 @@ services:
         - RUN_UID=${RUN_UID:-4000}
         - RUN_USER=${RUN_USER:-app}
     # TODO[jinja] {{ app_local_port }}
-    command: ["flask", "--app", "src.app", "run", "--host", "0.0.0.0", "--port", "3000", "--reload"]
+    command: ["uvicorn", "src.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "3000", "--reload"]
     env_file:
       - path: ./local.env
         required: true

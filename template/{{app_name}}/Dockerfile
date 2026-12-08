@@ -89,7 +89,7 @@ RUN uv venv /opt/venv && uv sync --locked --all-groups
 ENV HOST=0.0.0.0
 
 # Run the application.
-CMD ["flask", "--app", "src.app", "run", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+CMD ["uvicorn", "src.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--reload"]
 
 #---------
 # Release
