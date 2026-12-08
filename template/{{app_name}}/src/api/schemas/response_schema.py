@@ -1,34 +1,82 @@
-from apiflask import Schema, fields
+from typing import Any, get_args, get_origin
 
-from src.pagination.pagination_schema import PaginationInfoSchema
+from pydantic import Field
 
-
-class ValidationErrorSchema(Schema):
-    type = fields.String(metadata={"description": "The type of error"})
-    message = fields.String(metadata={"description": "The message to return"})
-    field = fields.String(metadata={"description": "The field that failed"})
-    value = fields.String(metadata={"description": "The value that failed"})
+from src.api.schemas.base_schema import ResponseSchema
+from src.pagination.pagination_models import PaginationInfo
 
 
-class AbstractResponseSchema(Schema):
-    message = fields.String(metadata={"description": "The message to return"})
-    # In your response schema, always add a data field like so
-    # data = fields.Nested(UserSchema(), ...)
-    status_code = fields.Integer(metadata={"description": "The HTTP status code"}, dump_default=200)
+def _get_schema_name(param: Any) -> str:
+    """
+    Build an OpenAPI-safe name for the type a response schema is parametrized with, eg:
 
-    # TODO - should it error if data isn't supplied?
+        UserSchema       -> "UserSchema"
+        list[UserSchema] -> "UserSchemaList"
+        None             -> "NullData"
+    """
+    if param is None or param is type(None):
+        return "NullData"
+
+    origin = get_origin(param)
+    if origin is not None:
+        arg_names = "".join(_get_schema_name(arg) for arg in get_args(param))
+        return f"{arg_names}{origin.__name__.capitalize()}"
+
+    return param.__name__
 
 
-class WarningMixinSchema(Schema):
-    warnings = fields.List(fields.Nested(ValidationErrorSchema()), dump_default=[])
+class ValidationErrorSchema(ResponseSchema):
+    type: str = Field(description="The type of error")
+    message: str = Field(default="", description="The message to return")
+    field: str | None = Field(default=None, description="The field that failed")
+    value: str | None = Field(default=None, description="The value that failed")
 
 
-class ErrorResponseSchema(Schema):
-    errors = fields.List(fields.Nested(ValidationErrorSchema()), dump_default=[])
-
-
-class PaginationMixinSchema(Schema):
-    pagination_info = fields.Nested(
-        PaginationInfoSchema(),
-        metadata={"description": "The pagination information for paginated endpoints"},
+class WarningMixinSchema(ResponseSchema):
+    warnings: list[ValidationErrorSchema] = Field(
+        default_factory=list, description="Non-fatal issues found while processing the request"
     )
+
+
+class ErrorMixinSchema(ResponseSchema):
+    errors: list[ValidationErrorSchema] = Field(
+        default_factory=list, description="Errors found while processing the request"
+    )
+
+
+class ApiResponseSchema[T](WarningMixinSchema, ErrorMixinSchema):
+    """
+    The response wrapper for every endpoint that returns data.
+
+    Rather than subclassing this, parametrize it with the schema of the data, eg:
+
+        @blueprint.output(ApiResponseSchema[UserSchema])
+
+    For endpoints that don't return any data, use ApiResponseSchema[None]
+    """
+
+    message: str = Field(description="The message to return")
+    data: T
+    status_code: int = Field(default=200, description="The HTTP status code")
+
+    @classmethod
+    def model_parametrized_name(cls, params: tuple[Any, ...]) -> str:
+        # Pydantic would name this "ApiResponseSchema[UserSchema]", which isn't
+        # a valid OpenAPI component name, so name it "UserSchemaResponse" instead
+        return f"{_get_schema_name(params[0])}Response"
+
+
+class PaginatedApiResponseSchema[T](ApiResponseSchema[list[T]]):
+    """
+    The response wrapper for paginated endpoints, data is a list of the given schema, eg:
+
+        @blueprint.output(PaginatedApiResponseSchema[UserSchema])
+    """
+
+    pagination_info: PaginationInfo = Field(
+        description="The pagination information for paginated endpoints"
+    )
+
+    @classmethod
+    def model_parametrized_name(cls, params: tuple[Any, ...]) -> str:
+        return f"{_get_schema_name(params[0])}PaginatedResponse"

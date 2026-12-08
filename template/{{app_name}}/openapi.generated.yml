@@ -18,55 +18,13 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/Healthcheck'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/NoDataResponse'
           description: Successful response
         '503':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Service Unavailable
       tags:
       - Health
@@ -79,82 +37,19 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/User'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/UserSchemaResponse'
           description: Successful response
         '422':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/ValidationError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/ValidationError'
           description: Validation error
         '401':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Authentication error
       tags:
       - User
@@ -163,9 +58,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/User'
+              $ref: '#/components/schemas/UserRequestSchema'
       security:
-      - ApiKeyAuth: []
+      - ApiKey: []
   /v1/users/search:
     post:
       parameters: []
@@ -174,84 +69,19 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/User'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/UserSchemaPaginatedResponse'
           description: Successful response
         '422':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/ValidationError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/ValidationError'
           description: Validation error
         '401':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Authentication error
       tags:
       - User
@@ -260,9 +90,9 @@ paths:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserSearch'
+              $ref: '#/components/schemas/UserSearchSchema'
       security:
-      - ApiKeyAuth: []
+      - ApiKey: []
   /v1/users/{user_id}:
     get:
       parameters:
@@ -276,89 +106,26 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/User'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/UserSchemaResponse'
           description: Successful response
         '401':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Authentication error
         '404':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Not found
       tags:
       - User
       summary: User Get
       security:
-      - ApiKeyAuth: []
-    patch:
+      - ApiKey: []
+    put:
       parameters:
       - in: path
         name: user_id
@@ -370,169 +137,99 @@ paths:
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/User'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/UserSchemaResponse'
           description: Successful response
         '422':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/ValidationError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/ValidationError'
           description: Validation error
         '401':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Authentication error
         '404':
           content:
             application/json:
               schema:
-                type: object
-                properties:
-                  message:
-                    type: string
-                    description: The message to return
-                  data:
-                    $ref: '#/components/schemas/HTTPError'
-                  status_code:
-                    type: integer
-                    description: The HTTP status code
-                  warnings:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  errors:
-                    type: array
-                    items:
-                      $ref: '#/components/schemas/ValidationError'
-                  pagination_info:
-                    description: The pagination information for paginated endpoints
-                    allOf:
-                    - $ref: '#/components/schemas/PaginationInfo'
+                $ref: '#/components/schemas/HTTPError'
           description: Not found
       tags:
       - User
-      summary: User Patch
+      summary: User Put
       requestBody:
         content:
           application/json:
             schema:
-              $ref: '#/components/schemas/UserUpdate'
+              $ref: '#/components/schemas/UserRequestSchema'
       security:
-      - ApiKeyAuth: []
-openapi: 3.0.3
+      - ApiKey: []
+openapi: 3.1.0
 components:
   schemas:
-    ValidationError:
-      type: object
+    NoDataResponse.ValidationErrorSchema:
       properties:
         type:
-          type: string
           description: The type of error
+          title: Type
+          type: string
         message:
-          type: string
+          default: ''
           description: The message to return
-        rule:
+          title: Message
           type: string
-          description: The rule that failed
         field:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
           description: The field that failed
+          title: Field
         value:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
           description: The value that failed
-    PaginationInfo:
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
       type: object
+    NoDataResponse:
       properties:
-        page_offset:
-          type: integer
-          description: The page number that was fetched
-          example: 1
-        page_size:
-          type: integer
-          description: The size of the page fetched
-          example: 25
-        total_records:
-          type: integer
-          description: The total number of records fetchable
-          example: 42
-        total_pages:
-          type: integer
-          description: The total number of pages that can be fetched
-          example: 2
-        order_by:
+        errors:
+          description: Errors found while processing the request
+          items:
+            $ref: '#/components/schemas/NoDataResponse.ValidationErrorSchema'
+          title: Errors
+          type: array
+        warnings:
+          description: Non-fatal issues found while processing the request
+          items:
+            $ref: '#/components/schemas/NoDataResponse.ValidationErrorSchema'
+          title: Warnings
+          type: array
+        message:
+          description: The message to return
+          title: Message
           type: string
-          description: The field that the records were sorted by
-          example: id
-        sort_direction:
-          description: The direction the records are sorted
-          enum:
-          - ascending
-          - descending
+        data:
+          title: Data
+          type: 'null'
+        status_code:
+          default: 200
+          description: The HTTP status code
+          title: Status Code
+          type: integer
+      required:
+      - message
+      - data
+      title: NoDataResponse
+      type: object
     HTTPError:
       properties:
         detail:
@@ -540,159 +237,478 @@ components:
         message:
           type: string
       type: object
-    Healthcheck:
-      type: object
-      properties: {}
-    Role:
-      type: object
-      properties:
-        type:
-          description: The name of the role
-          enum:
-          - USER
-          - ADMIN
-    User:
-      type: object
+    UserSchemaResponse.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserSchemaResponse.UserSchema:
       properties:
         id:
-          type: string
           format: uuid
-          readOnly: true
+          title: Id
+          type: string
         first_name:
-          type: string
           description: The user's first name
+          title: First Name
+          type: string
         middle_name:
-          type: string
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
           description: The user's middle name
+          title: Middle Name
         last_name:
-          type: string
           description: The user's last name
+          title: Last Name
+          type: string
         phone_number:
-          type: string
-          pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
           description: The user's phone number
-          example: 123-456-7890
+          examples:
+          - 123-456-7890
+          title: Phone Number
+          type: string
         date_of_birth:
-          type: string
-          format: date
           description: The users date of birth
+          format: date
+          title: Date Of Birth
+          type: string
         is_active:
-          type: boolean
           description: Whether the user is active
+          title: Is Active
+          type: boolean
         roles:
-          type: array
           items:
-            $ref: '#/components/schemas/Role'
+            $ref: '#/components/schemas/UserSchemaResponse.RoleType'
+          title: Roles
+          type: array
         created_at:
-          type: string
           format: date-time
-          readOnly: true
+          title: Created At
+          type: string
         updated_at:
-          type: string
           format: date-time
-          readOnly: true
+          title: Updated At
+          type: string
       required:
-      - date_of_birth
+      - id
       - first_name
-      - is_active
       - last_name
       - phone_number
+      - date_of_birth
+      - is_active
       - roles
-    UserSorting:
+      - created_at
+      - updated_at
+      title: UserSchema
       type: object
+    UserSchemaResponse.ValidationErrorSchema:
+      properties:
+        type:
+          description: The type of error
+          title: Type
+          type: string
+        message:
+          default: ''
+          description: The message to return
+          title: Message
+          type: string
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The field that failed
+          title: Field
+        value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The value that failed
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
+      type: object
+    UserSchemaResponse:
+      properties:
+        errors:
+          description: Errors found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaResponse.ValidationErrorSchema'
+          title: Errors
+          type: array
+        warnings:
+          description: Non-fatal issues found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaResponse.ValidationErrorSchema'
+          title: Warnings
+          type: array
+        message:
+          description: The message to return
+          title: Message
+          type: string
+        data:
+          $ref: '#/components/schemas/UserSchemaResponse.UserSchema'
+        status_code:
+          default: 200
+          description: The HTTP status code
+          title: Status Code
+          type: integer
+      required:
+      - message
+      - data
+      title: UserSchemaResponse
+      type: object
+    ValidationError:
+      properties:
+        detail:
+          type: object
+          properties:
+            <location>:
+              type: object
+              properties:
+                <field_name>:
+                  type: array
+                  items:
+                    type: string
+        message:
+          type: string
+      type: object
+    UserRequestSchema.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserRequestSchema:
+      additionalProperties: false
+      description: Request body for creating (POST) or fully replacing (PUT) a user
+      properties:
+        first_name:
+          description: The user's first name
+          title: First Name
+          type: string
+        middle_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The user's middle name
+          title: Middle Name
+        last_name:
+          description: The user's last name
+          title: Last Name
+          type: string
+        phone_number:
+          description: The user's phone number
+          examples:
+          - 123-456-7890
+          pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
+          title: Phone Number
+          type: string
+        date_of_birth:
+          description: The users date of birth
+          format: date
+          title: Date Of Birth
+          type: string
+        is_active:
+          description: Whether the user is active
+          title: Is Active
+          type: boolean
+        roles:
+          items:
+            $ref: '#/components/schemas/UserRequestSchema.RoleType'
+          title: Roles
+          type: array
+      required:
+      - first_name
+      - last_name
+      - phone_number
+      - date_of_birth
+      - is_active
+      - roles
+      title: UserRequestSchema
+      type: object
+    UserSchemaPaginatedResponse.PaginationInfo:
+      description: Part of the response that tells the caller about the pagination
+        that was applied
+      properties:
+        page_offset:
+          description: The page number that was fetched
+          examples:
+          - 1
+          title: Page Offset
+          type: integer
+        page_size:
+          description: The size of the page fetched
+          examples:
+          - 25
+          title: Page Size
+          type: integer
+        order_by:
+          description: The field that the records were sorted by
+          examples:
+          - id
+          title: Order By
+          type: string
+        sort_direction:
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortDirection'
+          description: The direction the records are sorted
+        total_records:
+          description: The total number of records fetchable
+          examples:
+          - 42
+          title: Total Records
+          type: integer
+        total_pages:
+          description: The total number of pages that can be fetched
+          examples:
+          - 2
+          title: Total Pages
+          type: integer
+      required:
+      - page_offset
+      - page_size
+      - order_by
+      - sort_direction
+      - total_records
+      - total_pages
+      title: PaginationInfo
+      type: object
+    UserSchemaPaginatedResponse.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserSchemaPaginatedResponse.SortDirection:
+      enum:
+      - ascending
+      - descending
+      title: SortDirection
+      type: string
+    UserSchemaPaginatedResponse.UserSchema:
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        first_name:
+          description: The user's first name
+          title: First Name
+          type: string
+        middle_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The user's middle name
+          title: Middle Name
+        last_name:
+          description: The user's last name
+          title: Last Name
+          type: string
+        phone_number:
+          description: The user's phone number
+          examples:
+          - 123-456-7890
+          title: Phone Number
+          type: string
+        date_of_birth:
+          description: The users date of birth
+          format: date
+          title: Date Of Birth
+          type: string
+        is_active:
+          description: Whether the user is active
+          title: Is Active
+          type: boolean
+        roles:
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.RoleType'
+          title: Roles
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - first_name
+      - last_name
+      - phone_number
+      - date_of_birth
+      - is_active
+      - roles
+      - created_at
+      - updated_at
+      title: UserSchema
+      type: object
+    UserSchemaPaginatedResponse.ValidationErrorSchema:
+      properties:
+        type:
+          description: The type of error
+          title: Type
+          type: string
+        message:
+          default: ''
+          description: The message to return
+          title: Message
+          type: string
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The field that failed
+          title: Field
+        value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The value that failed
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
+      type: object
+    UserSchemaPaginatedResponse:
+      properties:
+        errors:
+          description: Errors found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.ValidationErrorSchema'
+          title: Errors
+          type: array
+        warnings:
+          description: Non-fatal issues found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.ValidationErrorSchema'
+          title: Warnings
+          type: array
+        message:
+          description: The message to return
+          title: Message
+          type: string
+        data:
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.UserSchema'
+          title: Data
+          type: array
+        status_code:
+          default: 200
+          description: The HTTP status code
+          title: Status Code
+          type: integer
+        pagination_info:
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.PaginationInfo'
+          description: The pagination information for paginated endpoints
+      required:
+      - message
+      - data
+      - pagination_info
+      title: UserSchemaPaginatedResponse
+      type: object
+    UserSearchSchema.PagingParams:
+      additionalProperties: false
+      properties:
+        page_size:
+          description: The size of the page to fetch
+          examples:
+          - 25
+          minimum: 1
+          title: Page Size
+          type: integer
+        page_offset:
+          description: The page number to fetch, starts counting from 1
+          examples:
+          - 1
+          minimum: 1
+          title: Page Offset
+          type: integer
+      required:
+      - page_size
+      - page_offset
+      title: PagingParams
+      type: object
+    UserSearchSchema.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserSearchSchema.SortDirection:
+      enum:
+      - ascending
+      - descending
+      title: SortDirection
+      type: string
+    UserSearchSchema.UserSortingSchema:
+      additionalProperties: false
       properties:
         order_by:
-          type: string
+          description: The field to sort the response by
           enum:
           - id
           - created_at
           - updated_at
-          description: The field to sort the response by
+          title: Order By
+          type: string
         sort_direction:
+          $ref: '#/components/schemas/UserSearchSchema.SortDirection'
           description: Whether to sort the response ascending or descending
-          enum:
-          - ascending
-          - descending
       required:
       - order_by
       - sort_direction
-    Pagination:
+      title: UserSortingSchema
       type: object
+    UserSearchSchema:
+      additionalProperties: false
       properties:
-        page_size:
-          type: integer
-          minimum: 1
-          description: The size of the page to fetch
-          example: 25
-        page_offset:
-          type: integer
-          minimum: 1
-          description: The page number to fetch, starts counting from 1
-          example: 1
-      required:
-      - page_offset
-      - page_size
-    UserSearch:
-      type: object
-      properties:
-        phone_number:
-          type: string
-          pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
-          description: The user's phone number
-          example: 123-456-7890
-        is_active:
-          type: boolean
-        role_type:
-          enum:
-          - USER
-          - ADMIN
         sorting:
-          $ref: '#/components/schemas/UserSorting'
+          $ref: '#/components/schemas/UserSearchSchema.UserSortingSchema'
         paging:
-          $ref: '#/components/schemas/Pagination'
-      required:
-      - paging
-    UserUpdate:
-      type: object
-      properties:
-        id:
-          type: string
-          format: uuid
-          readOnly: true
-        first_name:
-          type: string
-          description: The user's first name
-        middle_name:
-          type: string
-          description: The user's middle name
-        last_name:
-          type: string
-          description: The user's last name
+          $ref: '#/components/schemas/UserSearchSchema.PagingParams'
         phone_number:
-          type: string
-          pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
+          anyOf:
+          - pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
+            type: string
+          - type: 'null'
+          default: null
           description: The user's phone number
-          example: 123-456-7890
-        date_of_birth:
-          type: string
-          format: date
-          description: The users date of birth
+          examples:
+          - 123-456-7890
+          title: Phone Number
         is_active:
-          type: boolean
-          description: Whether the user is active
-        roles:
-          type: array
-          items:
-            $ref: '#/components/schemas/Role'
-        created_at:
-          type: string
-          format: date-time
-          readOnly: true
-        updated_at:
-          type: string
-          format: date-time
-          readOnly: true
+          anyOf:
+          - type: boolean
+          - type: 'null'
+          default: null
+          title: Is Active
+        role_type:
+          anyOf:
+          - $ref: '#/components/schemas/UserSearchSchema.RoleType'
+          - type: 'null'
+          default: null
+      required:
+      - sorting
+      - paging
+      title: UserSearchSchema
+      type: object
   securitySchemes:
+    ApiKey:
+      type: apiKey
+      name: X-Auth
+      in: header
     ApiKeyAuth:
       type: apiKey
       in: header

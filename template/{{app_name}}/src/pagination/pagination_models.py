@@ -1,8 +1,7 @@
-import dataclasses
 from enum import StrEnum
 from typing import Self
 
-from pydantic import BaseModel
+from pydantic import BaseModel, ConfigDict, Field
 
 from src.pagination.paginator import Paginator
 
@@ -13,8 +12,24 @@ class SortDirection(StrEnum):
 
 
 class SortingParams(BaseModel):
-    order_by: str
-    sort_direction: SortDirection
+    """
+    The sorting for a paginated endpoint.
+
+    Endpoints should subclass this and restrict which fields can be
+    sorted on by overriding order_by with a Literal, for example:
+
+        class MySortingParams(SortingParams):
+            order_by: Literal["id", "created_at", "updated_at"] = Field(
+                description="The field to sort the response by"
+            )
+    """
+
+    model_config = ConfigDict(extra="forbid")
+
+    order_by: str = Field(description="The field to sort the response by")
+    sort_direction: SortDirection = Field(
+        description="Whether to sort the response ascending or descending"
+    )
 
     @property
     def is_ascending(self) -> bool:
@@ -22,25 +37,36 @@ class SortingParams(BaseModel):
 
 
 class PagingParams(BaseModel):
-    page_size: int
-    page_offset: int
+    model_config = ConfigDict(extra="forbid")
+
+    page_size: int = Field(ge=1, description="The size of the page to fetch", examples=[25])
+    page_offset: int = Field(
+        ge=1, description="The page number to fetch, starts counting from 1", examples=[1]
+    )
 
 
 class PaginationParams(BaseModel):
+    model_config = ConfigDict(extra="forbid")
+
     sorting: SortingParams
     paging: PagingParams
 
 
-@dataclasses.dataclass
-class PaginationInfo:
-    page_offset: int
-    page_size: int
+class PaginationInfo(BaseModel):
+    """Part of the response that tells the caller about the pagination that was applied"""
 
-    order_by: str
-    sort_direction: SortDirection
+    model_config = ConfigDict(from_attributes=True)
 
-    total_records: int
-    total_pages: int
+    page_offset: int = Field(description="The page number that was fetched", examples=[1])
+    page_size: int = Field(description="The size of the page fetched", examples=[25])
+
+    order_by: str = Field(description="The field that the records were sorted by", examples=["id"])
+    sort_direction: SortDirection = Field(description="The direction the records are sorted")
+
+    total_records: int = Field(description="The total number of records fetchable", examples=[42])
+    total_pages: int = Field(
+        description="The total number of pages that can be fetched", examples=[2]
+    )
 
     @classmethod
     def from_pagination_models(

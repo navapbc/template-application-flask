@@ -1,6 +1,6 @@
 import logging
 
-from apiflask import APIBlueprint, Schema
+from apiflask import APIBlueprint
 from sqlalchemy import text
 from werkzeug.exceptions import ServiceUnavailable
 
@@ -8,19 +8,16 @@ import src.adapters.db as db
 import src.adapters.db.flask_db as flask_db
 from src.api import response
 from src.api.route_utils import raise_flask_error
+from src.api.schemas.response_schema import ApiResponseSchema
 
 logger = logging.getLogger(__name__)
-
-
-class HealthcheckSchema(Schema):
-    message: str
 
 
 healthcheck_blueprint = APIBlueprint("healthcheck", __name__, tag="Health")
 
 
 @healthcheck_blueprint.get("/health")
-@healthcheck_blueprint.output(HealthcheckSchema)
+@healthcheck_blueprint.output(ApiResponseSchema[None])
 @healthcheck_blueprint.doc(responses=[200, ServiceUnavailable.code])
 @flask_db.with_db_session()
 def health(db_session: db.Session) -> tuple[response.ApiResponse, int]:

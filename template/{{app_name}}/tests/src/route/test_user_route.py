@@ -102,12 +102,12 @@ test_create_user_bad_request_data = [
     pytest.param(
         {},
         {
-            "first_name": ["Missing data for required field."],
-            "last_name": ["Missing data for required field."],
-            "phone_number": ["Missing data for required field."],
-            "date_of_birth": ["Missing data for required field."],
-            "is_active": ["Missing data for required field."],
-            "roles": ["Missing data for required field."],
+            "first_name": ["Field required"],
+            "last_name": ["Field required"],
+            "phone_number": ["Field required"],
+            "date_of_birth": ["Field required"],
+            "is_active": ["Field required"],
+            "roles": ["Field required"],
         },
         id="missing all required fields",
     ),
@@ -122,25 +122,36 @@ test_create_user_bad_request_data = [
             "roles": 7,
         },
         {
-            "first_name": ["Not a valid string."],
-            "middle_name": ["Not a valid string."],
-            "last_name": ["Not a valid string."],
-            "phone_number": ["Not a valid string."],
-            "date_of_birth": ["Not a valid date."],
-            "is_active": ["Not a valid boolean."],
-            "roles": ["Not a valid list."],
+            "first_name": ["Input should be a valid string"],
+            "middle_name": ["Input should be a valid string"],
+            "last_name": ["Input should be a valid string"],
+            "phone_number": ["Input should be a valid string"],
+            # Pydantic treats an integer as a unix timestamp
+            "date_of_birth": [
+                "Datetimes provided to dates should have zero time - e.g. be exact dates"
+            ],
+            "is_active": ["Input should be a valid boolean, unable to interpret input"],
+            "roles": ["Input should be a valid list"],
         },
         id="invalid types",
     ),
     pytest.param(
         get_base_request() | {"roles": ["Mime", "Clown"]},
         {
-            "roles": {
-                "0": ["Must be one of: USER, ADMIN."],
-                "1": ["Must be one of: USER, ADMIN."],
-            }
+            "roles.0": ["Input should be 'USER' or 'ADMIN'"],
+            "roles.1": ["Input should be 'USER' or 'ADMIN'"],
         },
         id="invalid role type",
+    ),
+    pytest.param(
+        get_base_request() | {"phone_number": "1234", "unknown_field": "x"},
+        {
+            "phone_number": [
+                "String should match pattern '^([0-9]|\\*){3}\\-([0-9]|\\*){3}\\-[0-9]{4}$'"
+            ],
+            "unknown_field": ["Extra inputs are not permitted"],
+        },
+        id="invalid phone number and unknown field",
     ),
 ]
 
@@ -154,33 +165,67 @@ def test_create_user_bad_request(client, api_auth_token, request_data, expected_
     assert response_data == expected_response_data
 
 
-def test_patch_user(client, api_auth_token, created_user):
+def test_put_user(client, api_auth_token, created_user):
     user_id = created_user["id"]
-    patch_request = {"first_name": fake.first_name()}
-    patch_response = client.patch(
-        f"/v1/users/{user_id}", json=patch_request, headers={"X-Auth": api_auth_token}
+    put_request = get_base_request() | {"roles": ["USER"]}
+    put_response = client.put(
+        f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
     )
-    patch_response_data = patch_response.get_json()["data"]
+    put_response_data = put_response.get_json()["data"]
     expected_response_data = {
-        **created_user,
-        **patch_request,
-        "updated_at": patch_response_data["updated_at"],
+        **put_request,
+        "id": user_id,
+        "created_at": created_user["created_at"],
+        "updated_at": put_response_data["updated_at"],
     }
 
-    assert patch_response.status_code == 200
-    patch_response_data["roles"] = sorted(patch_response_data["roles"])
-    assert patch_response_data == expected_response_data
+    assert put_response.status_code == 200
+    assert put_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
-    get_response_data = get_response.get_json()["data"]
+    assert get_response.get_json()["data"] == expected_response_data
 
-    get_response_data["roles"] = sorted(get_response_data["roles"])
-    assert get_response_data == expected_response_data
+
+def test_put_user_clears_omitted_optional_fields(client, api_auth_token, created_user):
+    # PUT is a full replace, so leaving out an optional field clears it
+    assert created_user["middle_name"] is not None
+
+    user_id = created_user["id"]
+    put_request = get_base_request()
+    del put_request["middle_name"]
+
+    put_response = client.put(
+        f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
+    )
+    assert put_response.status_code == 200
+    assert put_response.get_json()["data"]["middle_name"] is None
+
+    get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
+    assert get_response.get_json()["data"]["middle_name"] is None
+
+
+def test_put_user_requires_all_fields(client, api_auth_token, created_user):
+    # Unlike a PATCH, a partial update is rejected
+    user_id = created_user["id"]
+    put_response = client.put(
+        f"/v1/users/{user_id}",
+        json={"first_name": fake.first_name()},
+        headers={"X-Auth": api_auth_token},
+    )
+
+    assert put_response.status_code == 422
+    assert put_response.get_json()["detail"]["json"] == {
+        "last_name": ["Field required"],
+        "phone_number": ["Field required"],
+        "date_of_birth": ["Field required"],
+        "is_active": ["Field required"],
+        "roles": ["Field required"],
+    }
 
 
 @pytest.mark.parametrize("initial_roles", list(powerset(["ADMIN", "USER"])))
 @pytest.mark.parametrize("updated_roles", list(powerset(["ADMIN", "USER"])))
-def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, updated_roles):
+def test_put_user_roles(client, base_request, api_auth_token, initial_roles, updated_roles):
     post_request = {
         **base_request,
         "roles": initial_roles,
@@ -190,19 +235,20 @@ def test_patch_user_roles(client, base_request, api_auth_token, initial_roles, u
     ).get_json()["data"]
     user_id = created_user["id"]
 
-    patch_request = {"roles": updated_roles}
-    patch_response = client.patch(
-        f"/v1/users/{user_id}", json=patch_request, headers={"X-Auth": api_auth_token}
+    put_request = {**base_request, "roles": updated_roles}
+    put_response = client.put(
+        f"/v1/users/{user_id}", json=put_request, headers={"X-Auth": api_auth_token}
     )
-    patch_response_data = patch_response.get_json()["data"]
+    put_response_data = put_response.get_json()["data"]
     expected_response_data = {
         **created_user,
-        **patch_request,
-        "updated_at": patch_response_data["updated_at"],
+        "roles": updated_roles,
+        "updated_at": put_response_data["updated_at"],
     }
 
-    assert patch_response.status_code == 200
-    assert patch_response_data == expected_response_data
+    assert put_response.status_code == 200
+    put_response_data["roles"] = sorted(put_response_data["roles"])
+    assert put_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
     get_response_data = get_response.get_json()["data"]
@@ -336,7 +382,7 @@ def test_search_user(
 test_unauthorized_data = [
     pytest.param("post", "/v1/users", get_base_request(), id="post"),
     pytest.param("get", f"/v1/users/{uuid.uuid4()}", None, id="get"),
-    pytest.param("patch", f"/v1/users/{uuid.uuid4()}", {}, id="patch"),
+    pytest.param("put", f"/v1/users/{uuid.uuid4()}", get_base_request(), id="put"),
 ]
 
 
@@ -353,7 +399,7 @@ def test_unauthorized(client, method, url, body, api_auth_token):
 
 test_not_found_data = [
     pytest.param("get", None, id="get"),
-    pytest.param("patch", {}, id="patch"),
+    pytest.param("put", get_base_request(), id="put"),
 ]
 
 
