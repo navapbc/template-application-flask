@@ -438,3 +438,31 @@ def test_invalid_user_id(client, api_auth_token):
 
     assert response.status_code == 422
     assert list(get_field_errors(response).keys()) == ["user_id"]
+
+
+def test_request_body_too_large(client, api_auth_token):
+    # The default max request body size is 1 MiB
+    request = get_base_request() | {"first_name": "a" * (1024 * 1024)}
+    response = client.post("/v1/users", json=request, headers={"X-Auth": api_auth_token})
+
+    assert response.status_code == 413
+    # Uses our standard error response format
+    assert response.json()["message"] == "Content Too Large"
+    assert response.json()["status_code"] == 413
+
+
+def test_request_body_too_large_without_content_length(client, api_auth_token):
+    # A body sent in chunks has no Content-Length, so the size is checked as it's read
+    def chunks():
+        for _ in range(11):
+            yield b"a" * (100 * 1024)
+
+    response = client.post(
+        "/v1/users",
+        content=chunks(),
+        headers={"X-Auth": api_auth_token, "Content-Type": "application/json"},
+    )
+
+    assert response.status_code == 413
+    assert response.json()["message"] == "Content Too Large"
+    assert response.json()["status_code"] == 413

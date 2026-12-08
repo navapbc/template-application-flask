@@ -47,6 +47,14 @@ class DBClient(abc.ABC):
         """
         return self._engine.connect()
 
+    def dispose(self) -> None:
+        """Close all connections in the connection pool.
+
+        Call this when shutting down. The client can still be used afterwards,
+        new connections will be opened as needed.
+        """
+        self._engine.dispose()
+
     def get_session(self) -> Session:
         """Return a new session object.
 

@@ -77,6 +77,13 @@ def get_db(app: FastAPI, client_name: str = _DEFAULT_CLIENT_NAME) -> DBClient:
     return getattr(app.state, _APP_STATE_KEY)[client_name]
 
 
+def dispose_db_clients(app: FastAPI) -> None:
+    """Close the connections of every DB client registered on the app, eg. on shutdown"""
+    db_clients: dict[str, DBClient] = getattr(app.state, _APP_STATE_KEY, {})
+    for db_client in db_clients.values():
+        db_client.dispose()
+
+
 def with_db_session(
     client_name: str = _DEFAULT_CLIENT_NAME,
 ) -> Callable[[Request], Iterator[db.Session]]:

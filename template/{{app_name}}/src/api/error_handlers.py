@@ -33,7 +33,7 @@ def http_exception_handler(request: Request, exc: HTTPException) -> JSONResponse
     if isinstance(exc, ApiError):
         errors = [ValidationErrorSchema.model_validate(e) for e in exc.validation_issues]
 
-    return _error_response(exc.status_code, exc.detail, errors, exc.headers)
+    return error_response(exc.status_code, exc.detail, errors, exc.headers)
 
 
 def validation_exception_handler(request: Request, exc: RequestValidationError) -> JSONResponse:
@@ -55,16 +55,16 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
         "Request validation failed",
         extra={"validation_errors": ",".join(f"{e.field}:{e.type}" for e in errors)},
     )
-    return _error_response(422, "Validation error", errors)
+    return error_response(422, "Validation error", errors)
 
 
 def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
     # The error is still raised (and logged) by the server after this
     # handler builds the response, so it isn't logged here.
-    return _error_response(500, None, [])
+    return error_response(500, None, [])
 
 
-def _error_response(
+def error_response(
     status_code: int,
     message: str | None,
     errors: list[ValidationErrorSchema],
