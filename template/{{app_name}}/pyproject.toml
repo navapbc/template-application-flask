@@ -1,7 +1,7 @@
 [project]
-name = "template-application-flask"
+name = "template-application-fastapi"
 version = "0.1.0"
-description = "A template flask API for building ontop of"
+description = "A template FastAPI API for building ontop of"
 authors = [{ name = "Nava Engineering", email = "engineering@navapbc.com" }]
 requires-python = ">=3.15,<3.16"
 classifiers = [

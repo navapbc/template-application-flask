@@ -1169,7 +1169,7 @@ wheels = [
 ]
 
 [[package]]
-name = "template-application-flask"
+name = "template-application-fastapi"
 version = "0.1.0"
 source = { editable = "." }
 default-groups = "all"

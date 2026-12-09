@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Template Application Flask
+  title: Template Application FastAPI
   description: Template API for a FastAPI Application
   contact:
     name: Nava PBC Engineering
