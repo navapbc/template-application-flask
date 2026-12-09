@@ -4,8 +4,12 @@ import re
 import pytest
 
 import src.logging
+import src.logging.config as config
 import src.logging.formatters as formatters
 from tests.lib.assertions import assert_dict_contains
+
+# Initialize logging from a clean state in each test, see the fixture
+pytestmark = pytest.mark.usefixtures("without_existing_console_handler")
 
 
 @pytest.fixture
@@ -38,6 +42,23 @@ def test_init(caplog: pytest.LogCaptureFixture, monkeypatch, log_format, expecte
 
         formatter_types = [type(handler.formatter) for handler in logging.root.handlers]
         assert expected_formatter in formatter_types
+
+
+def test_init_nested_reuses_handler():
+    def console_handlers() -> list[logging.Handler]:
+        return [h for h in logging.root.handlers if isinstance(h, config._ConsoleHandler)]
+
+    with src.logging.init("outer"):
+        outer_handlers = console_handlers()
+        assert len(outer_handlers) == 1
+
+        with src.logging.init("inner"):
+            assert console_handlers() == outer_handlers
+
+        # Exiting the nested context doesn't remove the outer context's handler
+        assert console_handlers() == outer_handlers
+
+    assert console_handlers() == []
 
 
 def test_log_exception(init_test_logger, caplog):

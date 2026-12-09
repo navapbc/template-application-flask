@@ -5,6 +5,7 @@ import click
 import src.adapters.db as db
 import src.services.users as user_service
 from src.cli.cli_context import with_db_session
+from src.task.background_task import background_task
 from src.util import file_util
 from src.util.datetime_util import utcnow
 
@@ -27,6 +28,7 @@ def user_cli() -> None:
     default=None,
     help="Filename to save output file as. Defaults to '[timestamp]-user-roles.csv.",
 )
+@background_task("user-create-csv")
 @with_db_session()
 def create_csv(db_session: db.Session, dir: str, filename: str | None) -> None:
     if filename is None:

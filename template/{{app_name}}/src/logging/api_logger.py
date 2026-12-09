@@ -191,6 +191,7 @@ class RequestLoggingMiddleware:
         except Exception:
             # Unhandled errors are turned into a 500 by the outermost error middleware
             response_extra.setdefault("response.status_code", 500)
+            logger.exception("Unhandled exception", extra=response_extra)
             raise
         finally:
             response_extra["response.time_ms"] = (time.perf_counter() - start_time) * 1000
