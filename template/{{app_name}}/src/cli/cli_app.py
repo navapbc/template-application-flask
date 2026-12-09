@@ -6,17 +6,15 @@ The CLI is run by calling run() below, see src/cli/__main__.py.
 """
 
 import logging
-import pathlib
 import sys
 
 import click
-import yaml
 
 import src.logging
-from src.api.users import user_cli
 from src.cli.cli_context import CliContext
+from src.cli.commands.openapi_commands import spec
+from src.cli.commands.user_commands import user_cli
 from src.logging.api_logger import init_general_logging
-from src.task.background_task import background_task
 
 logger = logging.getLogger(__name__)
 
@@ -30,21 +28,7 @@ def cli(ctx: click.Context) -> None:
 
 
 cli.add_command(user_cli)
-
-
-@cli.command("spec", help="Generate the OpenAPI spec")
-@click.option("--output", default=None, help="File to write the spec to. Defaults to stdout.")
-@background_task("spec")
-def spec(output: str | None) -> None:
-    # TODO - fix this
-    # Imported here so that other commands don't need to build the API app
-    from src.app import create_app
-
-    openapi_yaml = yaml.dump(create_app().openapi(), sort_keys=False)
-    if output is None:
-        click.echo(openapi_yaml)
-    else:
-        pathlib.Path(output).write_text(openapi_yaml)
+cli.add_command(spec)
 
 
 def run(args: list[str] | None = None) -> None:

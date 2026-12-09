@@ -1,3 +1,3 @@
-from src.cli.main import run
+from src.cli.cli_app import run
 
 run()

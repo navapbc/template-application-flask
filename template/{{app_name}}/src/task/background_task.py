@@ -42,7 +42,7 @@ def background_task[**P, T](task_name: str) -> Callable[[Callable[P, T]], Callab
       - any other exception: an error with the traceback, exit status 1
 
     For CLI commands, errors from click parsing the arguments happen before the
-    command is called, those are logged by src.cli.main.run instead.
+    command is called, those are logged by src.cli.cli_app.run instead.
 
     Only use this on a process entrypoint, as a failure exits the process.
     """
@@ -82,7 +82,7 @@ def background_task[**P, T](task_name: str) -> Callable[[Callable[P, T]], Callab
                 # Only reached if the task raised. Exit rather than re-raise, as an exception
                 # re-raised from here would be printed again by Python, without our log
                 # formatting, once logging is torn down. SystemExit passes through click
-                # and src.cli.main.run untouched.
+                # and src.cli.cli_app.run untouched.
                 sys.exit(exit_code)
 
         return wrapper

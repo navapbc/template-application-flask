@@ -4,7 +4,7 @@ import logging
 import click
 import pytest
 
-from src.cli.main import cli, run
+from src.cli.cli_app import cli, run
 from src.task.background_task import background_task
 
 logger = logging.getLogger(__name__)
@@ -48,7 +48,7 @@ def get_task_records(caplog) -> list[logging.LogRecord]:
 
 
 def get_run_records(caplog) -> list[logging.LogRecord]:
-    return [r for r in caplog.records if r.name == "src.cli.main"]
+    return [r for r in caplog.records if r.name == "src.cli.cli_app"]
 
 
 def assert_task_records(caplog, task_name: str, messages: list[str]) -> list[logging.LogRecord]:
