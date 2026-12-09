@@ -7,7 +7,6 @@ import src.adapters.db.flask_db as flask_db
 import src.logging
 import src.logging.flask_logger as flask_logger
 from src.api.healthcheck import healthcheck_blueprint
-from src.api.schemas import response_schema
 from src.api.users import user_blueprint
 from src.auth.api_key_auth import get_app_security_scheme
 
@@ -34,10 +33,12 @@ def configure_app(app: APIFlask) -> None:
     # Modify the response schema to instead use the format of our ApiResponse class
     # which adds additional details to the object.
     # https://apiflask.com/schema/#base-response-schema-customization
-    app.config["BASE_RESPONSE_SCHEMA"] = response_schema.ResponseSchema
+    # app.config["BASE_RESPONSE_SCHEMA"] = response_schema.ResponseSchema
 
     # Set a few values for the Swagger endpoint
     app.config["OPENAPI_VERSION"] = "3.1.0"
+
+    app.json.compact = False  # type: ignore
 
     # Set various general OpenAPI config values
     app.info = {

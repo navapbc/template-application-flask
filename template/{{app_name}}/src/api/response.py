@@ -1,14 +1,13 @@
 import dataclasses
 from typing import Any
 
-from src.pagination.pagination_models import PaginationInfo
+from src.api.schemas.pagination_schema import PaginationInfoSchema
 
 
 @dataclasses.dataclass
 class ValidationErrorDetail:
     type: str
     message: str = ""
-    rule: str | None = None
     field: str | None = None
     value: str | None = None  # Do not store PII data here, as it gets logged in some cases
 
@@ -37,4 +36,4 @@ class ApiResponse:
     errors: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
     status_code: int = 200
 
-    pagination_info: PaginationInfo | None = None
+    pagination_info: PaginationInfoSchema | None = None
