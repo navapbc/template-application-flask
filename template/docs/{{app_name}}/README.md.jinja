@@ -89,7 +89,7 @@ And then running `direnv allow .` in the /app folder. You should see something l
 ```shell
 ➜  template-application-flask git:(main) ✗ cd app
 direnv: loading ~/workspace/template-application-flask/{{ app_name }}/.envrc
-direnv: export +API_AUTH_TOKEN +AWS_ACCESS_KEY_ID +AWS_DEFAULT_REGION +AWS_SECRET_ACCESS_KEY +DB_HOST +DB_NAME +DB_PASSWORD +DB_SCHEMA +DB_SSL_MODE +DB_USER +ENVIRONMENT +FLASK_APP +HIDE_SQL_PARAMETER_LOGS +LOG_ENABLE_AUDIT +LOG_FORMAT +PORT +PYTHONPATH
+direnv: export +API_AUTH_TOKEN +AWS_ACCESS_KEY_ID +AWS_DEFAULT_REGION +AWS_SECRET_ACCESS_KEY +DB_HOST +DB_NAME +DB_PASSWORD +DB_SCHEMA +DB_SSL_MODE +DB_USER +ENVIRONMENT +HIDE_SQL_PARAMETER_LOGS +LOG_ENABLE_AUDIT +LOG_FORMAT +PORT +PYTHONPATH
 ```
 
 ## Environment Variables
@@ -103,7 +103,7 @@ Any environment variables specified directly in the [docker-compose](/{{ app_nam
 
 ## Authentication
 
-This API uses a very simple [ApiKey authentication approach](https://apiflask.com/authentication/#use-external-authentication-library) which requires the caller to provide a static key. This is specified with the `API_AUTH_TOKEN` environment variable.
+This API uses a very simple [ApiKey authentication approach](https://fastapi.tiangolo.com/reference/security/#fastapi.security.APIKeyHeader) which requires the caller to provide a static key. This is specified with the `API_AUTH_TOKEN` environment variable.
 
 ## VSCode Remote Attach Container Debugging
 

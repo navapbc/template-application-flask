@@ -4,6 +4,7 @@ from dataclasses import dataclass
 import pytest
 
 from src.adapters.db.clients.postgres_client import (
+    PostgresDBClient,
     get_connection_parameters,
     verify_ssl,
 )
@@ -55,3 +56,16 @@ def test_get_connection_parameters(monkeypatch: pytest.MonkeyPatch):
         "connect_timeout": 10,
         "sslmode": "require",
     }
+
+
+def test_pool_size_from_config(monkeypatch: pytest.MonkeyPatch):
+    monkeypatch.setenv("DB_POOL_SIZE", "3")
+    monkeypatch.setenv("DB_POOL_MAX_OVERFLOW", "2")
+    monkeypatch.setenv("DB_CHECK_CONNECTION_ON_INIT", "False")
+
+    db_config = get_db_config()
+    assert db_config.max_connections == 5
+
+    db_client = PostgresDBClient(db_config)
+    assert db_client._engine.pool.size() == 3
+    assert db_client._engine.pool._max_overflow == 2

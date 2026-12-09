@@ -4,8 +4,6 @@ from src.db.models.user_models import User
 from src.services.users.get_user import get_user
 
 
-# TODO: separate controller and service concerns
-# https://github.com/navapbc/template-application-flask/issues/49#issue-1505008251
 def create_user(db_session: Session, user_params: UserRequestSchema) -> User:
     with db_session.begin():
         user = User(

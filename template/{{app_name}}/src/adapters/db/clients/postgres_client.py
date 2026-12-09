@@ -37,7 +37,9 @@ class PostgresDBClient(DBClient):
         def get_conn() -> Any:
             return psycopg.connect(**get_connection_parameters(db_config))
 
-        conn_pool = pool.QueuePool(get_conn, max_overflow=10, pool_size=20)
+        conn_pool = pool.QueuePool(
+            get_conn, pool_size=db_config.pool_size, max_overflow=db_config.pool_max_overflow
+        )
 
         # The URL only needs to specify the dialect, since the connection pool
         # handles the actual connections.
@@ -47,7 +49,6 @@ class PostgresDBClient(DBClient):
             "postgresql+psycopg://",
             pool=conn_pool,
             hide_parameters=db_config.hide_sql_parameter_logs,
-            # TODO: Don't think we need this as we aren't using JSON columns, but keeping for reference
             # json_serializer=lambda o: json.dumps(o, default=pydantic.json.pydantic_encoder),
         )
 
@@ -69,10 +70,6 @@ class PostgresDBClient(DBClient):
                 },
             )
             verify_ssl(conn_info)
-
-            # TODO add check_migrations_current to config
-            # if check_migrations_current:
-            #     have_all_migrations_run(engine)
 
     def get_raw_connection(self) -> sqlalchemy.PoolProxiedConnection:
         # For low-level operations not supported by SQLAlchemy.

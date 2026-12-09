@@ -7,9 +7,9 @@
 
 ## Key Technologies
 
-The API is written in Python, utilizing APIFlask as the web application
-framework (with Flask serving as the backend for APIFlask). The API is
-described in the code via [Marshmallow Dataclasses](https://apiflask.com/schema/#use-dataclass-as-data-schema)
+The API is written in Python, utilizing FastAPI as the web application
+framework, served by uvicorn. The API is described in the code via pydantic
+models, from which FastAPI generates the OpenAPI specification.
 
 SQLAlchemy is the ORM, with migrations driven by Alembic. pydantic is used in
 many spots for parsing data (and often serializing it to json or plain
@@ -17,7 +17,7 @@ dictionaries). Where pydantic is not used, plain Python dataclasses are
 generally preferred.
 
 - [OpenAPI Specification][oas-docs]
-- [API Flask][apiflask-home] ([source code][apiflask-src])
+- [FastAPI][fastapi-home] ([source code][fastapi-src])
 - [SQLAlchemy][sqlalchemy-home] ([source code][sqlalchemy-src])
 - [Alembic][alembic-home] ([source code][alembic-src])
 - [pydantic][pydantic-home] ([source code][pydantic-src])
@@ -26,8 +26,8 @@ generally preferred.
 [oas-docs]: http://spec.openapis.org/oas/v3.0.3
 [oas-swagger-docs]: https://swagger.io/docs/specification/about/
 
-[apiflask-home]: https://apiflask.com/
-[apiflask-src]: https://github.com/apiflask/apiflask
+[fastapi-home]: https://fastapi.tiangolo.com/
+[fastapi-src]: https://github.com/fastapi/fastapi
 
 [pydantic-home]:https://pydantic-docs.helpmanual.io/
 [pydantic-src]: https://github.com/samuelcolvin/pydantic/
@@ -44,14 +44,13 @@ generally preferred.
 
 ## Authentication
 
-Authentication methods are defined in the `security_scheme` config in
-`app.py`. A particular security scheme is enabled for a route via a
-`security` block on that route.
+Authentication is implemented as a FastAPI dependency, `verify_api_key` in
+`api_key_auth.py`, which reads the API key from the `X-Auth` header. It is enabled
+for a router or route by adding it as a dependency, for example
+`APIRouter(dependencies=[Security(verify_api_key)])`, which also adds the
+security scheme to the OpenAPI specification.
 
-Flask runs the authentication method specified in `api_key_auth.py`
-before passing the request to the route handler. 
-In the `api_key` security scheme, the `X-Auth` points to the
-function that is run to do the authentication.
+FastAPI runs the dependency before passing the request to the route handler.
 
 ## Authorization
 n/a - Specific user authorization is not yet implemented for this API.

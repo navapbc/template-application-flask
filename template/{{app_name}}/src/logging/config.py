@@ -104,7 +104,8 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
 
         # Configure loggers for third party packages
         logging.getLogger("alembic").setLevel(logging.INFO)
-        logging.getLogger("werkzeug").setLevel(logging.WARNING)
+        # Our own request logging (see api_logger) replaces uvicorn's access logs
+        logging.getLogger("uvicorn.access").setLevel(logging.WARNING)
         logging.getLogger("sqlalchemy.pool").setLevel(logging.INFO)
         logging.getLogger("sqlalchemy.dialects.postgresql").setLevel(logging.INFO)
 

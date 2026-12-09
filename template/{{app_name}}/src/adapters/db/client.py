@@ -24,7 +24,7 @@ logger = logging.getLogger(__name__)
 class DBClient(abc.ABC):
     """Database connection manager.
 
-    This class is used to manage database connections for the Flask app.
+    This class is used to manage database connections for the API.
     It has methods for getting a new connection or session object.
 
     A derived class must initialize _engine in the __init__ function
@@ -46,6 +46,14 @@ class DBClient(abc.ABC):
                 conn.execute(...)
         """
         return self._engine.connect()
+
+    def dispose(self) -> None:
+        """Close all connections in the connection pool.
+
+        Call this when shutting down. The client can still be used afterwards,
+        new connections will be opened as needed.
+        """
+        self._engine.dispose()
 
     def get_session(self) -> Session:
         """Return a new session object.

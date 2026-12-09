@@ -1,70 +1,102 @@
 import logging
+from collections.abc import AsyncGenerator, Callable
+from contextlib import AbstractAsyncContextManager, asynccontextmanager
 
-from apiflask import APIFlask
+import anyio.to_thread
+from fastapi import Depends, FastAPI
+from fastapi.responses import HTMLResponse
 
 import src.adapters.db as db
-import src.adapters.db.flask_db as flask_db
+import src.adapters.db.fastapi_db as fastapi_db
 import src.logging
-import src.logging.flask_logger as flask_logger
-from src.api.healthcheck import healthcheck_blueprint
-from src.api.users import user_blueprint
-from src.auth.api_key_auth import get_app_security_scheme
+import src.logging.api_logger as api_logger
+from src.adapters.db.clients.postgres_config import get_db_config
+from src.api.error_handlers import register_error_handlers
+from src.api.healthcheck import healthcheck_router
+from src.api.request_body_limit import RequestBodyLimitMiddleware
+from src.api.users import user_router
+from src.app_config import AppConfig
 
 logger = logging.getLogger(__name__)
 
 
-def create_app() -> APIFlask:
-    app = APIFlask(__name__)
-
+def create_app() -> FastAPI:
     src.logging.init(__package__)
-    flask_logger.init_app(logging.root, app)
 
-    db_client = db.PostgresDBClient()
-    flask_db.register_db_client(db_client, app)
+    app_config = AppConfig()
+    db_config = get_db_config()
 
-    configure_app(app)
-    register_blueprints(app)
+    app = FastAPI(
+        title="Template Application FastAPI",
+        description="Template API for a FastAPI Application",
+        contact={
+            "name": "Nava PBC Engineering",
+            "url": "https://www.navapbc.com",
+            "email": "engineering@navapbc.com",
+        },
+        # The interactive API documentation, eg. Swagger
+        docs_url="/docs",
+        # Adds the matched route to the request's logs, see api_logger
+        dependencies=[Depends(api_logger.add_route_to_request_logs)],
+        swagger_ui_parameters={
+            "persistAuthorization": app_config.persist_authorization_openapi,
+        },
+        lifespan=build_lifespan(
+            thread_pool_size=app_config.api_thread_pool_size or db_config.max_connections
+        ),
+    )
+
+    # Middleware added later wraps the ones added before it, so this is added
+    # before init_app to make sure requests it rejects are still logged.
+    app.add_middleware(RequestBodyLimitMiddleware, max_body_size=app_config.max_request_body_size)
+    api_logger.init_app(logging.root, app, app_name=__name__)
+
+    db_client = db.PostgresDBClient(db_config)
+    fastapi_db.register_db_client(db_client, app)
+
+    register_error_handlers(app)
+    register_routers(app)
     register_index(app)
 
     return app
 
 
-def configure_app(app: APIFlask) -> None:
-    # Modify the response schema to instead use the format of our ApiResponse class
-    # which adds additional details to the object.
-    # https://apiflask.com/schema/#base-response-schema-customization
-    # app.config["BASE_RESPONSE_SCHEMA"] = response_schema.ResponseSchema
+def build_lifespan(
+    thread_pool_size: int,
+) -> Callable[[FastAPI], AbstractAsyncContextManager[None]]:
+    """
+    Build the function that handles startup and shutdown of the app,
+    which runs in each worker process.
+    See https://fastapi.tiangolo.com/advanced/events/
+    """
 
-    # Set a few values for the Swagger endpoint
-    app.config["OPENAPI_VERSION"] = "3.1.0"
+    @asynccontextmanager
+    async def lifespan(app: FastAPI) -> AsyncGenerator[None]:
+        # Startup
 
-    app.json.compact = False  # type: ignore
+        # FastAPI runs sync (`def`) routes and dependencies in this threadpool, so its
+        # size is the most of those that can run at once. It is created per event loop,
+        # so it can only be configured once the app is running.
+        anyio.to_thread.current_default_thread_limiter().total_tokens = thread_pool_size
+        logger.info("Configured API thread pool", extra={"thread_pool_size": thread_pool_size})
 
-    # Set various general OpenAPI config values
-    app.info = {
-        "title": "Template Application Flask",
-        "description": "Template API for a Flask Application",
-        "contact": {
-            "name": "Nava PBC Engineering",
-            "url": "https://www.navapbc.com",
-            "email": "engineering@navapbc.com",
-        },
-    }
+        try:
+            yield
+        finally:
+            # Shutdown
+            fastapi_db.dispose_db_clients(app)
+            logger.info("Closed DB connections")
 
-    # Set the security schema and define the header param
-    # where we expect the API token to reside.
-    # See: https://apiflask.com/authentication/#use-external-authentication-library
-    app.security_schemes = get_app_security_scheme()
-
-
-def register_blueprints(app: APIFlask) -> None:
-    app.register_blueprint(healthcheck_blueprint)
-    app.register_blueprint(user_blueprint)
+    return lifespan
 
 
-def register_index(app: APIFlask) -> None:
-    @app.route("/")
-    @app.doc(hide=True)
+def register_routers(app: FastAPI) -> None:
+    app.include_router(healthcheck_router)
+    app.include_router(user_router)
+
+
+def register_index(app: FastAPI) -> None:
+    @app.get("/", include_in_schema=False, response_class=HTMLResponse)
     def index() -> str:
         return """
             <!Doctype html>

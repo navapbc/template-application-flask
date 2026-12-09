@@ -1,31 +1,26 @@
 import logging
 
-from apiflask import APIBlueprint
+from fastapi import APIRouter, Response
 from sqlalchemy import text
-from werkzeug.exceptions import ServiceUnavailable
 
-import src.adapters.db as db
-import src.adapters.db.flask_db as flask_db
-from src.api import response
-from src.api.route_utils import raise_flask_error
+from src.adapters.db.fastapi_db import DbSession
+from src.api.route_utils import raise_api_error
 from src.api.schemas.response_schema import ApiResponseSchema
 
 logger = logging.getLogger(__name__)
 
 
-healthcheck_blueprint = APIBlueprint("healthcheck", __name__, tag="Health")
+healthcheck_router = APIRouter(tags=["Health"])
 
 
-@healthcheck_blueprint.get("/health")
-@healthcheck_blueprint.output(ApiResponseSchema[None])
-@healthcheck_blueprint.doc(responses=[200, ServiceUnavailable.code])
-@flask_db.with_db_session()
-def health(db_session: db.Session) -> tuple[response.ApiResponse, int]:
+@healthcheck_router.get("/health", responses={503: {"model": ApiResponseSchema[None]}})
+def health(db_session: DbSession, response: Response) -> ApiResponseSchema[None]:
     try:
         with db_session.begin():
             if db_session.scalar(text("SELECT 1 AS healthy")) != 1:
-                raise_flask_error(500, "Healthcheck failed")
-        return response.ApiResponse(message="Service healthy"), 200
+                raise_api_error(500, "Healthcheck failed")
+        return ApiResponseSchema[None](message="Service healthy", data=None)
     except Exception:
         logger.exception("Connection to DB failure")
-        return response.ApiResponse(message="Service unavailable"), ServiceUnavailable.code
+        response.status_code = 503
+        return ApiResponseSchema[None](message="Service unavailable", data=None, status_code=503)

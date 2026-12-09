@@ -2,22 +2,22 @@ import logging
 import os
 import uuid
 from dataclasses import dataclass
-from typing import Any
+from typing import Annotated
 
-import flask
-from apiflask import APIKeyHeaderAuth, abort
+from fastapi import Request, Security
+from fastapi.security import APIKeyHeader
+
+from src.api.route_utils import raise_api_error
+from src.logging.api_logger import add_extra_data_to_current_request_logs
 
 logger = logging.getLogger(__name__)
 
-# Initialize the authorization context
-# this needs to be attached to your
-# routes as `your_blueprint..auth_required(api_key_auth)`
-# in order to enable authorization
-api_key_auth = APIKeyHeaderAuth("ApiKey", param_name="X-Auth")
-
-
-def get_app_security_scheme() -> dict[str, Any]:
-    return {"ApiKeyAuth": {"type": "apiKey", "in": "header", "name": "X-Auth"}}
+# Defines the header we expect the API key in, and registers
+# the security scheme in the OpenAPI spec.
+#
+# auto_error is disabled so that a missing header goes through
+# the same 401 handling as an invalid one in verify_api_key below.
+api_key_header = APIKeyHeader(name="X-Auth", scheme_name="ApiKeyAuth", auto_error=False)
 
 
 @dataclass
@@ -30,42 +30,50 @@ class User:
     sub_id: str
     username: str
 
-    def as_dict(self) -> dict[str, Any]:
-        # Connexion expects a dictionary it can
-        # use .get() on, so convert this to that format
-        return {"uid": self.id, "sub": self.sub_id}
-
     def get_user_log_attributes(self) -> dict:
         # Note this gets called during authentication
-        # to attach the information to the flask global object
-        # which will in turn be attached to the log record
+        # to attach the information to every log
+        # record for the rest of the request
         return {"current_user.id": str(self.id)}
 
 
 API_AUTH_USER = User(uuid.uuid4(), "sub_id_1234", "API auth user")
 
 
-@api_key_auth.verify_token
-def verify_token(token: str) -> dict:
+def verify_api_key(
+    request: Request, token: Annotated[str | None, Security(api_key_header)]
+) -> User:
+    """
+    FastAPI dependency that authenticates the request. Attach it
+    to a router or route to require authentication, eg:
+
+        router = APIRouter(dependencies=[Security(verify_api_key)])
+
+    or, if a route needs the user:
+
+        def my_route(user: ApiKeyUser): ...
+    """
     logger.info("Authenticating provided token")
 
     user = process_token(token)
 
     # Note that the current user can also be found
-    # by doing api_key_auth.current_user once in
-    # the request context. This is here in case
-    # multiple authentication approaches exist
-    # in your API, you don't need to check each
+    # by depending on verify_api_key (see ApiKeyUser)
+    # this is here in case multiple authentication approaches
+    # exist in your API, so you don't need to check each
     # one in order to figure out which was actually used
-    flask.g.current_user = user
-    flask.g.current_user_log_attributes = user.get_user_log_attributes()
+    request.state.current_user = user
+    add_extra_data_to_current_request_logs(user.get_user_log_attributes())
 
     logger.info("Authentication successful")
 
-    return user.as_dict()
+    return user
 
 
-def process_token(token: str) -> User:
+ApiKeyUser = Annotated[User, Security(verify_api_key)]
+
+
+def process_token(token: str | None) -> User:
     # WARNING: this isn't really a production ready
     # auth approach. In reality the user object returned
     # here should be pulled from a DB or auth service, but
@@ -77,11 +85,13 @@ def process_token(token: str) -> User:
         logger.info(
             "Authentication is not setup, please add an API_AUTH_TOKEN environment variable."
         )
-        abort(401, "Authentication is not setup properly and the user cannot be authenticated")
+        raise_api_error(
+            401, "Authentication is not setup properly and the user cannot be authenticated"
+        )
 
     if token != expected_auth_token:
         logger.info("Authentication failed for provided auth token.")
-        abort(
+        raise_api_error(
             401, "The server could not verify that you are authorized to access the URL requested"
         )
 

@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import Field
+from pydantic import BaseModel, Field
 
 from src.api.schemas.base_schema import RequestSchema, ResponseSchema
 from src.api.schemas.pagination_schema import PaginationRequestSchema, SortOrderSchema
@@ -11,8 +11,8 @@ from src.constants.lookup_constants import RoleType
 PHONE_NUMBER_PATTERN = r"^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$"
 
 
-class UserRequestSchema(RequestSchema):
-    """Request body for creating (POST) or fully replacing (PUT) a user"""
+class UserBase(BaseModel):
+    """Fields shared by the user request and response schemas"""
 
     first_name: str = Field(description="The user's first name")
     middle_name: str | None = Field(default=None, description="The user's middle name")
@@ -27,16 +27,12 @@ class UserRequestSchema(RequestSchema):
     roles: list[RoleType]
 
 
-class UserSchema(ResponseSchema):
-    id: uuid.UUID
-    first_name: str = Field(description="The user's first name")
-    middle_name: str | None = Field(default=None, description="The user's middle name")
-    last_name: str = Field(description="The user's last name")
-    phone_number: str = Field(description="The user's phone number", examples=["123-456-7890"])
-    date_of_birth: date = Field(description="The users date of birth")
-    is_active: bool = Field(description="Whether the user is active")
-    roles: list[RoleType]
+class UserRequestSchema(UserBase, RequestSchema):
+    """Request body for creating (POST) or fully replacing (PUT) a user"""
 
+
+class UserSchema(UserBase, ResponseSchema):
+    id: uuid.UUID
     created_at: datetime
     updated_at: datetime
 

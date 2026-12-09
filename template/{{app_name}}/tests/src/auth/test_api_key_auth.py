@@ -1,29 +1,27 @@
 import pytest
-from apiflask import HTTPError
-from flask import g
+from fastapi import HTTPException
 
-from src.auth.api_key_auth import API_AUTH_USER, verify_token
+from src.auth.api_key_auth import API_AUTH_USER, process_token
 
 
-def test_verify_token_success(app, api_auth_token):
+def test_process_token_success(api_auth_token):
     # Passing it the configured auth token successfully returns a user
-    with app.app_context():  # So we can attach the user to the flask app
-        user_map = verify_token(api_auth_token)
-
-        assert user_map.get("uid") == API_AUTH_USER.id
-        assert g.get("current_user") == API_AUTH_USER
+    assert process_token(api_auth_token) == API_AUTH_USER
 
 
-def test_verify_token_invalid_token(api_auth_token):
-    # If you pass it the wrong token
-    with pytest.raises(HTTPError):
-        verify_token("not the right token")
+@pytest.mark.parametrize("token", ["not the right token", None])
+def test_process_token_invalid_token(api_auth_token, token):
+    # If you pass it the wrong token, or no token at all
+    with pytest.raises(HTTPException) as exc_info:
+        process_token(token)
+    assert exc_info.value.status_code == 401
 
 
-def test_verify_token_no_configuration(monkeypatch):
+def test_process_token_no_configuration(monkeypatch):
     # Remove the API_AUTH_TOKEN env var if set in
     # your local environment
     monkeypatch.delenv("API_AUTH_TOKEN", raising=False)
     # If the auth token is not setup
-    with pytest.raises(HTTPError):
-        verify_token("any token")
+    with pytest.raises(HTTPException) as exc_info:
+        process_token("any token")
+    assert exc_info.value.status_code == 401

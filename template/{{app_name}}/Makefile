@@ -37,7 +37,7 @@ else
 PY_RUN_CMD := docker compose run $(DOCKER_EXEC_ARGS) --rm $(APP_NAME)
 endif
 
-FLASK_CMD := $(PY_RUN_CMD) flask --env-file local.env
+CLI_CMD := $(PY_RUN_CMD) python -m src.cli
 
 # Docker user configuration
 # This logic is to avoid issues with permissions and mounting local volumes,
@@ -219,17 +219,17 @@ lint-security: # https://bandit.readthedocs.io/en/latest/index.html
 # CLI Commands
 ##################################################
 
-cmd: ## Run Flask app CLI command (Run `make cmd args="--help"` to see list of CLI commands)
-	$(FLASK_CMD) $(args)
+cmd: ## Run app CLI command (Run `make cmd args="--help"` to see list of CLI commands)
+	$(CLI_CMD) $(args)
 
 cmd-user-create-csv: ## Create a CSV of the users in the database (Run `make cmd-user-create-csv args="--help"` to see the command's options)
-	$(FLASK_CMD) user create-csv $(args)
+	$(CLI_CMD) user create-csv $(args)
 
 # Set init-db as pre-requisite since there seems to be a race condition
 # where the DB can't yet receive connections if it's starting from a
 # clean state (e.g. after make stop, make clean-volumes, make openapi-spec)
 openapi-spec: init-db ## Generate OpenAPI spec
-	$(FLASK_CMD) spec --format yaml --output ./openapi.generated.yml
+	$(CLI_CMD) spec --output ./openapi.generated.yml
 
 
 ##################################################

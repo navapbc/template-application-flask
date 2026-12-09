@@ -1,25 +1,37 @@
-from typing import Any, Never
+from collections.abc import Mapping
+from typing import Never
 
-from apiflask import abort
-from apiflask.types import ResponseHeaderType
+from fastapi import HTTPException
 
 from src.api.response import ValidationErrorDetail
 
 
-def raise_flask_error(
+class ApiError(HTTPException):
+    """
+    An HTTPException that also carries any validation issues, which
+    our error handlers (see src/api/error_handlers.py) include in the response.
+    """
+
+    def __init__(
+        self,
+        status_code: int,
+        message: str | None = None,
+        headers: Mapping[str, str] | None = None,
+        validation_issues: list[ValidationErrorDetail] | None = None,
+    ):
+        super().__init__(status_code=status_code, detail=message, headers=headers)
+        self.validation_issues = validation_issues or []
+
+
+def raise_api_error(
     status_code: int,
     message: str | None = None,
-    detail: Any = None,
-    headers: ResponseHeaderType | None = None,
+    headers: Mapping[str, str] | None = None,
     validation_issues: list[ValidationErrorDetail] | None = None,
-    extra_data: dict | None = None,
 ) -> Never:
-    # Wrapper around the abort method which makes an error during API processing
-    # work properly when APIFlask generates a response.
-    # mypy doesn't realize this method never returns, so we define the same method
-    # with a return type of Never.
-    if extra_data is None:
-        extra_data = {}
-    extra_data["validation_issues"] = validation_issues
+    """
+    Stop processing the request and return an error response with the given status code.
 
-    abort(status_code, message, detail, headers, extra_data=extra_data)
+    Can be called from anywhere during a request (routes, dependencies, services)
+    """
+    raise ApiError(status_code, message, headers, validation_issues)
