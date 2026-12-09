@@ -10,6 +10,23 @@ info:
 paths:
   /health:
     get:
+<<<<<<< HEAD
+=======
+      parameters: []
+      responses:
+        '200':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/NullDataResponse'
+          description: Successful response
+        '503':
+          content:
+            application/json:
+              schema:
+                $ref: '#/components/schemas/HTTPError'
+          description: Service Unavailable
+>>>>>>> chouinar/6-make-api-use-pydantic
       tags:
       - Health
       summary: Health
@@ -182,17 +199,59 @@ paths:
       - ApiKeyAuth: []
 components:
   schemas:
+<<<<<<< HEAD
     ApiResponseSchema_NoneType_:
+=======
+    NullDataResponse.ValidationErrorSchema:
+      properties:
+        type:
+          description: The type of error
+          title: Type
+          type: string
+        message:
+          default: ''
+          description: The message to return
+          title: Message
+          type: string
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The field that failed
+          title: Field
+        value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The value that failed
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
+      type: object
+    NullDataResponse:
+>>>>>>> chouinar/6-make-api-use-pydantic
       properties:
         errors:
           items:
+<<<<<<< HEAD
             $ref: '#/components/schemas/ValidationErrorSchema'
           type: array
+=======
+            $ref: '#/components/schemas/NullDataResponse.ValidationErrorSchema'
+>>>>>>> chouinar/6-make-api-use-pydantic
           title: Errors
           description: Errors found while processing the request
         warnings:
           items:
+<<<<<<< HEAD
             $ref: '#/components/schemas/ValidationErrorSchema'
+=======
+            $ref: '#/components/schemas/NullDataResponse.ValidationErrorSchema'
+          title: Warnings
+>>>>>>> chouinar/6-make-api-use-pydantic
           type: array
           title: Warnings
           description: Non-fatal issues found while processing the request
@@ -212,8 +271,117 @@ components:
       required:
       - message
       - data
+<<<<<<< HEAD
       title: ApiResponseSchema[NoneType]
     ApiResponseSchema_UserSchema_:
+=======
+      title: NullDataResponse
+      type: object
+    HTTPError:
+      properties:
+        detail:
+          type: object
+        message:
+          type: string
+      type: object
+    UserSchemaResponse.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserSchemaResponse.UserSchema:
+      properties:
+        id:
+          format: uuid
+          title: Id
+          type: string
+        first_name:
+          description: The user's first name
+          title: First Name
+          type: string
+        middle_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The user's middle name
+          title: Middle Name
+        last_name:
+          description: The user's last name
+          title: Last Name
+          type: string
+        phone_number:
+          description: The user's phone number
+          examples:
+          - 123-456-7890
+          title: Phone Number
+          type: string
+        date_of_birth:
+          description: The users date of birth
+          format: date
+          title: Date Of Birth
+          type: string
+        is_active:
+          description: Whether the user is active
+          title: Is Active
+          type: boolean
+        roles:
+          items:
+            $ref: '#/components/schemas/UserSchemaResponse.RoleType'
+          title: Roles
+          type: array
+        created_at:
+          format: date-time
+          title: Created At
+          type: string
+        updated_at:
+          format: date-time
+          title: Updated At
+          type: string
+      required:
+      - id
+      - first_name
+      - last_name
+      - phone_number
+      - date_of_birth
+      - is_active
+      - roles
+      - created_at
+      - updated_at
+      title: UserSchema
+      type: object
+    UserSchemaResponse.ValidationErrorSchema:
+      properties:
+        type:
+          description: The type of error
+          title: Type
+          type: string
+        message:
+          default: ''
+          description: The message to return
+          title: Message
+          type: string
+        field:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The field that failed
+          title: Field
+        value:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The value that failed
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
+      type: object
+    UserSchemaResponse:
+>>>>>>> chouinar/6-make-api-use-pydantic
       properties:
         errors:
           items:
@@ -259,9 +427,54 @@ components:
           description: Non-fatal issues found while processing the request
         message:
           type: string
+<<<<<<< HEAD
           title: Message
           description: The message to return
         data:
+=======
+      type: object
+    UserRequestSchema.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserRequestSchema:
+      description: Request body for creating (POST) or fully replacing (PUT) a user
+      properties:
+        first_name:
+          description: The user's first name
+          title: First Name
+          type: string
+        middle_name:
+          anyOf:
+          - type: string
+          - type: 'null'
+          default: null
+          description: The user's middle name
+          title: Middle Name
+        last_name:
+          description: The user's last name
+          title: Last Name
+          type: string
+        phone_number:
+          description: The user's phone number
+          examples:
+          - 123-456-7890
+          pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
+          title: Phone Number
+          type: string
+        date_of_birth:
+          description: The users date of birth
+          format: date
+          title: Date Of Birth
+          type: string
+        is_active:
+          description: Whether the user is active
+          title: Is Active
+          type: boolean
+        roles:
+>>>>>>> chouinar/6-make-api-use-pydantic
           items:
             $ref: '#/components/schemas/UserSchema'
           type: array
@@ -275,12 +488,18 @@ components:
           $ref: '#/components/schemas/PaginationInfo'
           description: The pagination information for paginated endpoints
       type: object
+<<<<<<< HEAD
       required:
       - message
       - data
       - pagination_info
       title: PaginatedApiResponseSchema[UserSchema]
     PaginationInfo:
+=======
+    UserSchemaPaginatedResponse.PaginationInfoSchema:
+      description: Part of the response that tells the caller about the pagination
+        that was applied
+>>>>>>> chouinar/6-make-api-use-pydantic
       properties:
         page_offset:
           type: integer
@@ -294,6 +513,7 @@ components:
           description: The size of the page fetched
           examples:
           - 25
+<<<<<<< HEAD
         order_by:
           type: string
           title: Order By
@@ -303,6 +523,16 @@ components:
         sort_direction:
           $ref: '#/components/schemas/SortDirection'
           description: The direction the records are sorted
+=======
+          title: Page Size
+          type: integer
+        sort_order:
+          description: The sorting that was applied to the records, in order
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortOrderSchema'
+          title: Sort Order
+          type: array
+>>>>>>> chouinar/6-make-api-use-pydantic
         total_records:
           type: integer
           title: Total Records
@@ -319,10 +549,10 @@ components:
       required:
       - page_offset
       - page_size
-      - order_by
-      - sort_direction
+      - sort_order
       - total_records
       - total_pages
+<<<<<<< HEAD
       title: PaginationInfo
       description: Part of the response that tells the caller about the pagination
         that was applied
@@ -343,6 +573,9 @@ components:
           examples:
           - 1
       additionalProperties: false
+=======
+      title: PaginationInfoSchema
+>>>>>>> chouinar/6-make-api-use-pydantic
       type: object
       required:
       - page_size
@@ -360,7 +593,27 @@ components:
       - ascending
       - descending
       title: SortDirection
+<<<<<<< HEAD
     UserRequestSchema:
+=======
+      type: string
+    UserSchemaPaginatedResponse.SortOrderSchema:
+      description: A field to sort by, and the direction to sort it
+      properties:
+        order_by:
+          description: The field to sort the response by
+          title: Order By
+          type: string
+        sort_direction:
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortDirection'
+          description: Whether to sort the response ascending or descending
+      required:
+      - order_by
+      - sort_direction
+      title: SortOrderSchema
+      type: object
+    UserSchemaPaginatedResponse.UserSchema:
+>>>>>>> chouinar/6-make-api-use-pydantic
       properties:
         first_name:
           type: string
@@ -493,6 +746,7 @@ components:
           anyOf:
           - $ref: '#/components/schemas/RoleType'
           - type: 'null'
+<<<<<<< HEAD
       additionalProperties: false
       type: object
       required:
@@ -500,6 +754,86 @@ components:
       - paging
       title: UserSearchSchema
     UserSortingSchema:
+=======
+          default: null
+          description: The value that failed
+          title: Value
+      required:
+      - type
+      title: ValidationErrorSchema
+      type: object
+    UserSchemaPaginatedResponse:
+      properties:
+        errors:
+          description: Errors found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.ValidationErrorSchema'
+          title: Errors
+          type: array
+        warnings:
+          description: Non-fatal issues found while processing the request
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.ValidationErrorSchema'
+          title: Warnings
+          type: array
+        message:
+          description: The message to return
+          title: Message
+          type: string
+        data:
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.UserSchema'
+          title: Data
+          type: array
+        status_code:
+          default: 200
+          description: The HTTP status code
+          title: Status Code
+          type: integer
+        pagination_info:
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.PaginationInfoSchema'
+          description: The pagination information for paginated endpoints
+      required:
+      - message
+      - data
+      - pagination_info
+      title: UserSchemaPaginatedResponse
+      type: object
+    UserSearchSchema.PagingSchema:
+      properties:
+        page_size:
+          description: The size of the page to fetch
+          examples:
+          - 25
+          minimum: 1
+          title: Page Size
+          type: integer
+        page_offset:
+          description: The page number to fetch, starts counting from 1
+          examples:
+          - 1
+          minimum: 1
+          title: Page Offset
+          type: integer
+      required:
+      - page_size
+      - page_offset
+      title: PagingSchema
+      type: object
+    UserSearchSchema.RoleType:
+      enum:
+      - USER
+      - ADMIN
+      title: RoleType
+      type: string
+    UserSearchSchema.SortDirection:
+      enum:
+      - ascending
+      - descending
+      title: SortDirection
+      type: string
+    UserSearchSchema.UserSortOrderSchema:
+>>>>>>> chouinar/6-make-api-use-pydantic
       properties:
         order_by:
           type: string
@@ -517,6 +851,7 @@ components:
       required:
       - order_by
       - sort_direction
+<<<<<<< HEAD
       title: UserSortingSchema
     ValidationErrorSchema:
       properties:
@@ -530,6 +865,23 @@ components:
           description: The message to return
           default: ''
         field:
+=======
+      title: UserSortOrderSchema
+      type: object
+    UserSearchSchema:
+      properties:
+        sort_order:
+          description: The fields to sort by, applied in order
+          items:
+            $ref: '#/components/schemas/UserSearchSchema.UserSortOrderSchema'
+          maxItems: 5
+          minItems: 1
+          title: Sort Order
+          type: array
+        paging:
+          $ref: '#/components/schemas/UserSearchSchema.PagingSchema'
+        phone_number:
+>>>>>>> chouinar/6-make-api-use-pydantic
           anyOf:
           - type: string
           - type: 'null'
@@ -539,8 +891,22 @@ components:
           anyOf:
           - {}
           - type: 'null'
+<<<<<<< HEAD
           title: Value
           description: The value that failed
+=======
+          default: null
+          title: Is Active
+        role_type:
+          anyOf:
+          - $ref: '#/components/schemas/UserSearchSchema.RoleType'
+          - type: 'null'
+          default: null
+      required:
+      - sort_order
+      - paging
+      title: UserSearchSchema
+>>>>>>> chouinar/6-make-api-use-pydantic
       type: object
       required:
       - type
