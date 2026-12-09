@@ -5,10 +5,7 @@ import logging
 import os
 
 import alembic.command as command
-import alembic.script as script
-import sqlalchemy
 from alembic.config import Config
-from alembic.runtime import migration
 
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
 from src.task.background_task import background_task

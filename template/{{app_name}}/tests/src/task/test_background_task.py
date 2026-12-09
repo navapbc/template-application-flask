@@ -1,11 +1,10 @@
 import logging
 import sys
 
-import click
 import pytest
 
 import src.logging.config as logging_config
-from src.task.background_task import background_task, get_background_task_name
+from src.task.background_task import background_task
 
 # Set up logging from a clean state in each test, see the fixture
 pytestmark = pytest.mark.usefixtures("without_existing_console_handler")
@@ -41,7 +40,7 @@ def test_background_task_success(caplog):
     assert task(21) == 42
 
     task_records = get_task_records(caplog)
-    assert [r.message for r in task_records] == ["Starting example-task", "Completed example-task"]
+    assert [r.message for r in task_records] == ["Starting task", "Completed task"]
     assert task_records[1].__dict__["task_duration_ms"] >= 0
 
     inside_record = next(r for r in caplog.records if r.message == "inside task")
@@ -61,7 +60,7 @@ def test_background_task_failure(caplog):
 
     task_records = get_task_records(caplog)
     assert [r.message for r in task_records] == [
-        "Starting example-task",
+        "Starting task",
         "Task failed",
         "Task exited with failure",
     ]
@@ -84,7 +83,7 @@ def test_background_task_sys_exit_success(caplog, exit_code):
     assert exc_info.value.code == exit_code
 
     task_records = get_task_records(caplog)
-    assert [r.message for r in task_records] == ["Starting example-task", "Completed example-task"]
+    assert [r.message for r in task_records] == ["Starting task", "Completed task"]
     assert "task_duration_ms" in task_records[1].__dict__
 
 
@@ -100,67 +99,17 @@ def test_background_task_sys_exit_failure(caplog):
 
     task_records = get_task_records(caplog)
     assert [r.message for r in task_records] == [
-        "Starting example-task",
+        "Starting task",
         "Task exited with failure",
     ]
     assert task_records[1].exc_info is None
     assert_exit_record(task_records[1], 2)
 
 
-@pytest.mark.parametrize("exit_code", [0, 3])
-def test_background_task_click_exit(caplog, exit_code):
-    # click's ctx.exit(code) raises click.exceptions.Exit
+def test_background_task_interrupted(caplog):
     @background_task("example-task")
     def task() -> None:
-        raise click.exceptions.Exit(exit_code)
-
-    with pytest.raises(SystemExit) as exc_info:
-        task()
-
-    assert exc_info.value.code == exit_code
-
-    task_records = get_task_records(caplog)
-    if exit_code == 0:
-        assert [r.message for r in task_records] == [
-            "Starting example-task",
-            "Completed example-task",
-        ]
-    else:
-        assert [r.message for r in task_records] == [
-            "Starting example-task",
-            "Task exited with failure",
-        ]
-        assert_exit_record(task_records[1], exit_code)
-
-
-def test_background_task_click_exception(caplog, capsys):
-    @background_task("example-task")
-    def task() -> None:
-        raise click.BadParameter("must be positive", param_hint="'--count'")
-
-    with pytest.raises(SystemExit) as exc_info:
-        task()
-
-    assert exc_info.value.code == 2
-
-    task_records = get_task_records(caplog)
-    assert [r.message for r in task_records] == [
-        "Starting example-task",
-        "Invalid CLI invocation: Invalid value for '--count': must be positive",
-        "Task exited with failure",
-    ]
-    assert task_records[1].levelno == logging.ERROR
-    assert task_records[1].exc_info is None
-    assert_exit_record(task_records[2], 2)
-    # click's error message is still shown
-    assert "Error: Invalid value for '--count': must be positive" in capsys.readouterr().err
-
-
-@pytest.mark.parametrize("error", [KeyboardInterrupt(), click.Abort()])
-def test_background_task_interrupted(caplog, error):
-    @background_task("example-task")
-    def task() -> None:
-        raise error
+        raise KeyboardInterrupt
 
     with pytest.raises(SystemExit) as exc_info:
         task()
@@ -169,25 +118,12 @@ def test_background_task_interrupted(caplog, error):
 
     task_records = get_task_records(caplog)
     assert [r.message for r in task_records] == [
-        "Starting example-task",
+        "Starting task",
         "Task interrupted",
         "Task exited with failure",
     ]
     assert task_records[1].levelno == logging.ERROR
     assert_exit_record(task_records[2], 1)
-
-
-def test_get_background_task_name():
-    @background_task("example-task")
-    def task() -> None:
-        pass
-
-    def not_a_task() -> None:
-        pass
-
-    assert get_background_task_name(task) == "example-task"
-    assert get_background_task_name(not_a_task) is None
-    assert get_background_task_name(None) is None
 
 
 def test_background_task_removes_console_handler():
