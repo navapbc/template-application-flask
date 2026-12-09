@@ -5,22 +5,29 @@ import pytest
 from pydantic import Field, ValidationError
 
 from src.api.schemas.base_schema import ResponseSchema
+from src.api.schemas.pagination_schema import (
+    PaginationInfoSchema,
+    SortDirection,
+    SortOrderSchema,
+)
 from src.api.schemas.response_schema import (
     ApiResponseSchema,
     PaginatedApiResponseSchema,
 )
-from src.pagination.pagination_models import PaginationInfo, SortDirection
 
 
 class DummySchema(ResponseSchema):
     name: str = Field(description="A name")
 
 
-PAGINATION_INFO = PaginationInfo(
+class OtherSchema(ResponseSchema):
+    count: int = Field(description="A count")
+
+
+PAGINATION_INFO = PaginationInfoSchema(
     page_offset=1,
     page_size=25,
-    order_by="id",
-    sort_direction=SortDirection.ASCENDING,
+    sort_order=[SortOrderSchema(order_by="id", sort_direction=SortDirection.ASCENDING)],
     total_records=2,
     total_pages=1,
 )

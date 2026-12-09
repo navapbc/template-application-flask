@@ -5,10 +5,11 @@ class RequestSchema(BaseModel):
     """
     Base class for schemas that are used to parse and validate request bodies.
 
-    Unknown fields in a request are rejected rather than silently ignored.
+    Unknown fields in a request are ignored which allows for easier adjustment
+    as clients can send fields before the system parses them if needed.
     """
 
-    model_config = ConfigDict(extra="forbid")
+    model_config = ConfigDict(extra="ignore")
 
 
 class ResponseSchema(BaseModel):

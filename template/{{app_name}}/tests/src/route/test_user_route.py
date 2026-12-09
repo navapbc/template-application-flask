@@ -1,6 +1,7 @@
 import dataclasses
 import operator
 import uuid
+from datetime import UTC, datetime
 
 import faker
 import pytest
@@ -30,12 +31,14 @@ def get_search_request(
     role_type: str | None = None,
     page_offset: int = 1,
     page_size: int = 5,
-    order_by: str = "id",
-    sort_direction: str = "descending",
+    sort_order: list[dict] | None = None,
 ):
+    if sort_order is None:
+        sort_order = [{"order_by": "id", "sort_direction": "descending"}]
+
     req = {
         "paging": {"page_offset": page_offset, "page_size": page_size},
-        "sorting": {"order_by": order_by, "sort_direction": sort_direction},
+        "sort_order": sort_order,
     }
 
     if phone_number is not None:
@@ -156,14 +159,13 @@ test_create_user_bad_request_data = [
         id="invalid role type",
     ),
     pytest.param(
-        get_base_request() | {"phone_number": "1234", "unknown_field": "x"},
+        get_base_request() | {"phone_number": "1234"},
         {
             "phone_number": [
                 "String should match pattern '^([0-9]|\\*){3}\\-([0-9]|\\*){3}\\-[0-9]{4}$'"
             ],
-            "unknown_field": ["Extra inputs are not permitted"],
         },
-        id="invalid phone number and unknown field",
+        id="invalid phone number",
     ),
 ]
 
@@ -272,19 +274,31 @@ def test_put_user_roles(client, base_request, api_auth_token, initial_roles, upd
 def setup_search_user_test(db_session, enable_factory_create):
     # Create a variety of users that we can search against
 
+    # Users are split into two groups that share a created_at/updated_at
+    # so that sorting on multiple fields has ties for the later fields to break
+    earlier = datetime(2024, 1, 1, tzinfo=UTC)
+    later = datetime(2024, 6, 1, tzinfo=UTC)
+
     # No roles
-    UserFactory.create(phone_number="111-111-1111", is_active=True, roles=[])
-    UserFactory.create(phone_number="111-111-1111", is_active=False, roles=[])
+    UserFactory.create(phone_number="111-111-1111", is_active=True, roles=[], created_at=earlier)
+    UserFactory.create(phone_number="111-111-1111", is_active=False, roles=[], created_at=earlier)
 
     # Just a user
-    UserFactory.create(phone_number="222-222-2222", is_active=True, roles=[RoleType.USER])
+    UserFactory.create(
+        phone_number="222-222-2222", is_active=True, roles=[RoleType.USER], created_at=later
+    )
 
     # Just an admin
-    UserFactory.create(phone_number="222-222-2222", is_active=False, roles=[RoleType.ADMIN])
+    UserFactory.create(
+        phone_number="222-222-2222", is_active=False, roles=[RoleType.ADMIN], created_at=later
+    )
 
     # User and admin
     UserFactory.create(
-        phone_number="333-333-3333", is_active=True, roles=[RoleType.USER, RoleType.ADMIN]
+        phone_number="333-333-3333",
+        is_active=True,
+        roles=[RoleType.USER, RoleType.ADMIN],
+        created_at=later,
     )
 
 
@@ -318,15 +332,39 @@ class SearchExpectedValues:
         ),
         # No filters, varying sorts
         (
-            get_search_request(sort_direction="ascending", order_by="id"),
+            get_search_request(sort_order=[{"order_by": "id", "sort_direction": "ascending"}]),
             SearchExpectedValues(total_pages=1, total_records=5, response_record_count=5),
         ),
         (
-            get_search_request(sort_direction="ascending", order_by="created_at"),
+            get_search_request(
+                sort_order=[{"order_by": "created_at", "sort_direction": "ascending"}]
+            ),
             SearchExpectedValues(total_pages=1, total_records=5, response_record_count=5),
         ),
         (
-            get_search_request(sort_direction="descending", order_by="updated_at"),
+            get_search_request(
+                sort_order=[{"order_by": "updated_at", "sort_direction": "descending"}]
+            ),
+            SearchExpectedValues(total_pages=1, total_records=5, response_record_count=5),
+        ),
+        # No filters, multiple sorts
+        (
+            get_search_request(
+                sort_order=[
+                    {"order_by": "created_at", "sort_direction": "ascending"},
+                    {"order_by": "id", "sort_direction": "descending"},
+                ]
+            ),
+            SearchExpectedValues(total_pages=1, total_records=5, response_record_count=5),
+        ),
+        (
+            get_search_request(
+                sort_order=[
+                    {"order_by": "updated_at", "sort_direction": "descending"},
+                    {"order_by": "created_at", "sort_direction": "ascending"},
+                    {"order_by": "id", "sort_direction": "ascending"},
+                ]
+            ),
             SearchExpectedValues(total_pages=1, total_records=5, response_record_count=5),
         ),
         # Varying filters
@@ -373,8 +411,7 @@ def test_search_user(
     pagination_info = search_response["pagination_info"]
     assert pagination_info["page_offset"] == search_request["paging"]["page_offset"]
     assert pagination_info["page_size"] == search_request["paging"]["page_size"]
-    assert pagination_info["order_by"] == search_request["sorting"]["order_by"]
-    assert pagination_info["sort_direction"] == search_request["sorting"]["sort_direction"]
+    assert pagination_info["sort_order"] == search_request["sort_order"]
 
     assert pagination_info["total_pages"] == expected_values.total_pages
     assert pagination_info["total_records"] == expected_values.total_records
@@ -382,12 +419,45 @@ def test_search_user(
     searched_users = search_response["data"]
     assert len(searched_users) == expected_values.response_record_count
 
-    # Verify data is sorted as expected
-    reverse = pagination_info["sort_direction"] == "descending"
-    resorted_users = sorted(
-        searched_users, key=operator.itemgetter(pagination_info["order_by"]), reverse=reverse
-    )
+    # Verify data is sorted as expected. Python's sort is stable, so sorting
+    # by each field from last to first gives the same order as the query.
+    resorted_users = searched_users
+    for sort in reversed(pagination_info["sort_order"]):
+        resorted_users = sorted(
+            resorted_users,
+            key=operator.itemgetter(sort["order_by"]),
+            reverse=sort["sort_direction"] == "descending",
+        )
     assert resorted_users == searched_users
+
+
+test_search_user_bad_request_data = [
+    pytest.param(
+        get_search_request(sort_order=[]),
+        {"sort_order": ["List should have at least 1 item after validation, not 0"]},
+        id="no sorting",
+    ),
+    pytest.param(
+        get_search_request(sort_order=[{"order_by": "id", "sort_direction": "ascending"}] * 6),
+        {"sort_order": ["List should have at most 5 items after validation, not 6"]},
+        id="too much sorting",
+    ),
+    pytest.param(
+        get_search_request(sort_order=[{"order_by": "first_name", "sort_direction": "ascending"}]),
+        {"sort_order.0.order_by": ["Input should be 'id', 'created_at' or 'updated_at'"]},
+        id="invalid order_by",
+    ),
+]
+
+
+@pytest.mark.parametrize("request_data,expected_response_data", test_search_user_bad_request_data)
+def test_search_user_bad_request(client, api_auth_token, request_data, expected_response_data):
+    response = client.post(
+        "/v1/users/search", json=request_data, headers={"X-Auth": api_auth_token}
+    )
+    assert response.status_code == 422
+
+    assert get_field_errors(response) == expected_response_data
 
 
 test_unauthorized_data = [

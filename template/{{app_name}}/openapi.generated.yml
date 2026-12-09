@@ -1,6 +1,6 @@
 openapi: 3.1.0
 info:
-  title: Template Application Flask
+  title: Template Application FastAPI
   description: Template API for a FastAPI Application
   contact:
     name: Nava PBC Engineering
@@ -272,7 +272,7 @@ components:
           description: The HTTP status code
           default: 200
         pagination_info:
-          $ref: '#/components/schemas/PaginationInfo'
+          $ref: '#/components/schemas/PaginationInfoSchema'
           description: The pagination information for paginated endpoints
       type: object
       required:
@@ -280,7 +280,7 @@ components:
       - data
       - pagination_info
       title: PaginatedApiResponseSchema[UserSchema]
-    PaginationInfo:
+    PaginationInfoSchema:
       properties:
         page_offset:
           type: integer
@@ -294,15 +294,12 @@ components:
           description: The size of the page fetched
           examples:
           - 25
-        order_by:
-          type: string
-          title: Order By
-          description: The field that the records were sorted by
-          examples:
-          - id
-        sort_direction:
-          $ref: '#/components/schemas/SortDirection'
-          description: The direction the records are sorted
+        sort_order:
+          items:
+            $ref: '#/components/schemas/SortOrderSchema'
+          type: array
+          title: Sort Order
+          description: The sorting that was applied to the records, in order
         total_records:
           type: integer
           title: Total Records
@@ -319,14 +316,13 @@ components:
       required:
       - page_offset
       - page_size
-      - order_by
-      - sort_direction
+      - sort_order
       - total_records
       - total_pages
-      title: PaginationInfo
+      title: PaginationInfoSchema
       description: Part of the response that tells the caller about the pagination
         that was applied
-    PagingParams:
+    PagingSchema:
       properties:
         page_size:
           type: integer
@@ -342,12 +338,11 @@ components:
           description: The page number to fetch, starts counting from 1
           examples:
           - 1
-      additionalProperties: false
       type: object
       required:
       - page_size
       - page_offset
-      title: PagingParams
+      title: PagingSchema
     RoleType:
       type: string
       enum:
@@ -360,6 +355,21 @@ components:
       - ascending
       - descending
       title: SortDirection
+    SortOrderSchema:
+      properties:
+        order_by:
+          type: string
+          title: Order By
+          description: The field to sort the response by
+        sort_direction:
+          $ref: '#/components/schemas/SortDirection'
+          description: Whether to sort the response ascending or descending
+      type: object
+      required:
+      - order_by
+      - sort_direction
+      title: SortOrderSchema
+      description: A field to sort by, and the direction to sort it
     UserRequestSchema:
       properties:
         first_name:
@@ -397,7 +407,6 @@ components:
             $ref: '#/components/schemas/RoleType'
           type: array
           title: Roles
-      additionalProperties: false
       type: object
       required:
       - first_name
@@ -471,10 +480,16 @@ components:
       title: UserSchema
     UserSearchSchema:
       properties:
-        sorting:
-          $ref: '#/components/schemas/UserSortingSchema'
+        sort_order:
+          items:
+            $ref: '#/components/schemas/UserSortOrderSchema'
+          type: array
+          maxItems: 5
+          minItems: 1
+          title: Sort Order
+          description: The fields to sort by, applied in order
         paging:
-          $ref: '#/components/schemas/PagingParams'
+          $ref: '#/components/schemas/PagingSchema'
         phone_number:
           anyOf:
           - type: string
@@ -493,13 +508,12 @@ components:
           anyOf:
           - $ref: '#/components/schemas/RoleType'
           - type: 'null'
-      additionalProperties: false
       type: object
       required:
-      - sorting
+      - sort_order
       - paging
       title: UserSearchSchema
-    UserSortingSchema:
+    UserSortOrderSchema:
       properties:
         order_by:
           type: string
@@ -512,12 +526,11 @@ components:
         sort_direction:
           $ref: '#/components/schemas/SortDirection'
           description: Whether to sort the response ascending or descending
-      additionalProperties: false
       type: object
       required:
       - order_by
       - sort_direction
-      title: UserSortingSchema
+      title: UserSortOrderSchema
     ValidationErrorSchema:
       properties:
         type:

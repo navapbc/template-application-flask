@@ -1,4 +1,7 @@
 import dataclasses
+from typing import Any
+
+from src.api.schemas.pagination_schema import PaginationInfoSchema
 
 
 @dataclasses.dataclass
@@ -21,3 +24,16 @@ class ValidationException(Exception):
         self.errors = errors
         self.message = message
         self.data = data or {}
+
+
+@dataclasses.dataclass
+class ApiResponse:
+    """Base response model for all API responses."""
+
+    message: str
+    data: Any | None = None
+    warnings: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
+    errors: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
+    status_code: int = 200
+
+    pagination_info: PaginationInfoSchema | None = None

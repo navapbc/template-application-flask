@@ -3,7 +3,7 @@ from typing import Any
 from pydantic import Field
 
 from src.api.schemas.base_schema import ResponseSchema
-from src.pagination.pagination_models import PaginationInfo
+from src.api.schemas.pagination_schema import PaginationInfoSchema
 
 
 class ValidationErrorSchema(ResponseSchema):
@@ -48,6 +48,6 @@ class PaginatedApiResponseSchema[T](ApiResponseSchema[list[T]]):
         def my_route(...) -> PaginatedApiResponseSchema[UserSchema]:
     """
 
-    pagination_info: PaginationInfo = Field(
+    pagination_info: PaginationInfoSchema = Field(
         description="The pagination information for paginated endpoints"
     )

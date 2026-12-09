@@ -27,7 +27,7 @@ def create_app() -> FastAPI:
     db_config = get_db_config()
 
     app = FastAPI(
-        title="Template Application Flask",
+        title="Template Application FastAPI",
         description="Template API for a FastAPI Application",
         contact={
             "name": "Nava PBC Engineering",
