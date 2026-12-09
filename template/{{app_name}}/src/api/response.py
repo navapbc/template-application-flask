@@ -1,7 +1,7 @@
 import dataclasses
 from typing import Any
 
-from src.pagination.pagination_models import PaginationInfo
+from src.api.schemas.pagination_schema import PaginationInfoSchema
 
 
 @dataclasses.dataclass
@@ -36,4 +36,4 @@ class ApiResponse:
     errors: list[ValidationErrorDetail] = dataclasses.field(default_factory=list)
     status_code: int = 200
 
-    pagination_info: PaginationInfo | None = None
+    pagination_info: PaginationInfoSchema | None = None

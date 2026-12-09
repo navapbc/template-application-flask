@@ -18,7 +18,7 @@ paths:
           content:
             application/json:
               schema:
-                $ref: '#/components/schemas/NoDataResponse'
+                $ref: '#/components/schemas/NullDataResponse'
           description: Successful response
         '503':
           content:
@@ -170,7 +170,7 @@ paths:
 openapi: 3.1.0
 components:
   schemas:
-    NoDataResponse.ValidationErrorSchema:
+    NullDataResponse.ValidationErrorSchema:
       properties:
         type:
           description: The type of error
@@ -199,18 +199,18 @@ components:
       - type
       title: ValidationErrorSchema
       type: object
-    NoDataResponse:
+    NullDataResponse:
       properties:
         errors:
           description: Errors found while processing the request
           items:
-            $ref: '#/components/schemas/NoDataResponse.ValidationErrorSchema'
+            $ref: '#/components/schemas/NullDataResponse.ValidationErrorSchema'
           title: Errors
           type: array
         warnings:
           description: Non-fatal issues found while processing the request
           items:
-            $ref: '#/components/schemas/NoDataResponse.ValidationErrorSchema'
+            $ref: '#/components/schemas/NullDataResponse.ValidationErrorSchema'
           title: Warnings
           type: array
         message:
@@ -228,7 +228,7 @@ components:
       required:
       - message
       - data
-      title: NoDataResponse
+      title: NullDataResponse
       type: object
     HTTPError:
       properties:
@@ -385,7 +385,6 @@ components:
       title: RoleType
       type: string
     UserRequestSchema:
-      additionalProperties: false
       description: Request body for creating (POST) or fully replacing (PUT) a user
       properties:
         first_name:
@@ -433,7 +432,7 @@ components:
       - roles
       title: UserRequestSchema
       type: object
-    UserSchemaPaginatedResponse.PaginationInfo:
+    UserSchemaPaginatedResponse.PaginationInfoSchema:
       description: Part of the response that tells the caller about the pagination
         that was applied
       properties:
@@ -449,15 +448,12 @@ components:
           - 25
           title: Page Size
           type: integer
-        order_by:
-          description: The field that the records were sorted by
-          examples:
-          - id
-          title: Order By
-          type: string
-        sort_direction:
-          $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortDirection'
-          description: The direction the records are sorted
+        sort_order:
+          description: The sorting that was applied to the records, in order
+          items:
+            $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortOrderSchema'
+          title: Sort Order
+          type: array
         total_records:
           description: The total number of records fetchable
           examples:
@@ -473,11 +469,10 @@ components:
       required:
       - page_offset
       - page_size
-      - order_by
-      - sort_direction
+      - sort_order
       - total_records
       - total_pages
-      title: PaginationInfo
+      title: PaginationInfoSchema
       type: object
     UserSchemaPaginatedResponse.RoleType:
       enum:
@@ -491,6 +486,21 @@ components:
       - descending
       title: SortDirection
       type: string
+    UserSchemaPaginatedResponse.SortOrderSchema:
+      description: A field to sort by, and the direction to sort it
+      properties:
+        order_by:
+          description: The field to sort the response by
+          title: Order By
+          type: string
+        sort_direction:
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.SortDirection'
+          description: Whether to sort the response ascending or descending
+      required:
+      - order_by
+      - sort_direction
+      title: SortOrderSchema
+      type: object
     UserSchemaPaginatedResponse.UserSchema:
       properties:
         id:
@@ -610,7 +620,7 @@ components:
           title: Status Code
           type: integer
         pagination_info:
-          $ref: '#/components/schemas/UserSchemaPaginatedResponse.PaginationInfo'
+          $ref: '#/components/schemas/UserSchemaPaginatedResponse.PaginationInfoSchema'
           description: The pagination information for paginated endpoints
       required:
       - message
@@ -618,8 +628,7 @@ components:
       - pagination_info
       title: UserSchemaPaginatedResponse
       type: object
-    UserSearchSchema.PagingParams:
-      additionalProperties: false
+    UserSearchSchema.PagingSchema:
       properties:
         page_size:
           description: The size of the page to fetch
@@ -638,7 +647,7 @@ components:
       required:
       - page_size
       - page_offset
-      title: PagingParams
+      title: PagingSchema
       type: object
     UserSearchSchema.RoleType:
       enum:
@@ -652,8 +661,7 @@ components:
       - descending
       title: SortDirection
       type: string
-    UserSearchSchema.UserSortingSchema:
-      additionalProperties: false
+    UserSearchSchema.UserSortOrderSchema:
       properties:
         order_by:
           description: The field to sort the response by
@@ -669,15 +677,20 @@ components:
       required:
       - order_by
       - sort_direction
-      title: UserSortingSchema
+      title: UserSortOrderSchema
       type: object
     UserSearchSchema:
-      additionalProperties: false
       properties:
-        sorting:
-          $ref: '#/components/schemas/UserSearchSchema.UserSortingSchema'
+        sort_order:
+          description: The fields to sort by, applied in order
+          items:
+            $ref: '#/components/schemas/UserSearchSchema.UserSortOrderSchema'
+          maxItems: 5
+          minItems: 1
+          title: Sort Order
+          type: array
         paging:
-          $ref: '#/components/schemas/UserSearchSchema.PagingParams'
+          $ref: '#/components/schemas/UserSearchSchema.PagingSchema'
         phone_number:
           anyOf:
           - pattern: ^([0-9]|\*){3}\-([0-9]|\*){3}\-[0-9]{4}$
@@ -700,7 +713,7 @@ components:
           - type: 'null'
           default: null
       required:
-      - sorting
+      - sort_order
       - paging
       title: UserSearchSchema
       type: object
