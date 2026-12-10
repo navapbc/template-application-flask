@@ -3,6 +3,7 @@ Entrypoint for the application's CLI commands.
 
 Run `python -m src.cli --help` (or `make cmd args="--help"`) to see the available commands.
 The CLI is run by calling run() below, see src/cli/__main__.py.
+Commands are registered in src/cli/commands/registry.py.
 """
 
 import logging
@@ -11,24 +12,10 @@ import sys
 import click
 
 import src.logging
-from src.cli.cli_context import CliContext
-from src.cli.commands.openapi_commands import spec
-from src.cli.commands.user_commands import user_cli
+from src.cli.commands.registry import cli
 from src.logging.api_logger import init_general_logging
 
 logger = logging.getLogger(__name__)
-
-
-# Every command must be decorated with background_task, which sets up logging for it.
-@click.group(help="Application commands")
-@click.pass_context
-def cli(ctx: click.Context) -> None:
-    # Tests can pass in their own CliContext with the obj param
-    ctx.ensure_object(CliContext)
-
-
-cli.add_command(user_cli)
-cli.add_command(spec)
 
 
 def run(args: list[str] | None = None) -> None:

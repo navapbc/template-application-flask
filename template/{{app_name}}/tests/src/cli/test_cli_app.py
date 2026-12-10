@@ -4,7 +4,8 @@ import logging
 import click
 import pytest
 
-from src.cli.cli_app import cli, run
+from src.cli.cli_app import run
+from src.cli.commands.registry import cli
 from src.task.background_task import background_task
 
 logger = logging.getLogger(__name__)

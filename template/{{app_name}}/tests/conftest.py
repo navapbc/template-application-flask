@@ -14,8 +14,8 @@ import src.logging.api_logger as api_logger
 import src.logging.config as logging_config
 import tests.src.db.models.factories as factories
 from src.adapters.db import fastapi_db
-from src.cli.cli_app import cli
 from src.cli.cli_context import CliContext
+from src.cli.commands.registry import cli
 from src.db import models
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
 from tests.lib import db_testing
