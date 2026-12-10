@@ -2,7 +2,7 @@ import uuid
 from datetime import date, datetime
 from typing import Literal
 
-from pydantic import BaseModel, Field
+from pydantic import BaseModel, Field, field_serializer
 
 from src.api.schemas.base_schema import RequestSchema, ResponseSchema
 from src.api.schemas.pagination_schema import PaginationRequestSchema, SortOrderSchema
@@ -24,7 +24,12 @@ class UserBase(BaseModel):
     )
     date_of_birth: date = Field(description="The users date of birth")
     is_active: bool = Field(description="Whether the user is active")
-    roles: list[RoleType]
+    roles: set[RoleType] = Field(description="The user's roles, duplicates are ignored")
+
+    @field_serializer("roles")
+    def sort_roles(self, roles: set[RoleType]) -> list[RoleType]:
+        # Sets have no order, so sort the roles to keep responses consistent
+        return sorted(roles)
 
 
 class UserRequestSchema(UserBase, RequestSchema):

@@ -59,12 +59,6 @@ module-root = ""
 requires = ["uv_build>=0.11.8,<0.12.0"]
 build-backend = "uv_build"
 
-[tool.black]
-line-length = 100
-
-[tool.isort]
-profile = "black"
-
 [tool.ruff]
 line-length = 100
 target-version = "py315"
@@ -209,19 +203,20 @@ disallow_untyped_defs = false
 # When a library has addressed its deprecation issues and we've updated the
 # library, we can remove the ignore filter for that library.
 filterwarnings = [
-  "ignore::DeprecationWarning:botocore.*"] # pytest-watch errors if the closing bracket is on it's own line
+    # for example "ignore::DeprecationWarning:botocore.*"
+]
 
 markers = [
-  "audit: mark a test as a security audit log test, to be run isolated from other tests"]
+  "audit: mark a test as a security audit log test, to be run isolated from other tests",
+]
 
 [tool.coverage.run]
 omit = [
-  # app_config only runs via the gunicorn script which doesn't happen locally
-  "src/app_config.py",
-  # Migrations aren't run in tests
+  # test_migrations.py only runs the upgrades, so every
+  # downgrade function would count as uncovered
   "src/db/migrations/**",
   # Decodelog is only used for formatting logs locally
-  "src/logs/decodelog.py"
+  "src/logging/decodelog.py",
 ]
 
 [tool.coverage.report]

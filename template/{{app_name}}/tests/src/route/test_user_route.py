@@ -77,13 +77,14 @@ def created_user(client, api_auth_token, base_request):
 
 
 test_create_and_get_user_data = [
-    pytest.param([], id="empty roles"),
-    pytest.param(["USER", "ADMIN"], id="all roles"),
+    pytest.param([], [], id="empty roles"),
+    pytest.param(["USER", "ADMIN"], ["ADMIN", "USER"], id="all roles"),
+    pytest.param(["USER", "USER"], ["USER"], id="duplicate roles"),
 ]
 
 
-@pytest.mark.parametrize("roles", test_create_and_get_user_data)
-def test_create_and_get_user(client, base_request, api_auth_token, roles):
+@pytest.mark.parametrize(("roles", "expected_roles"), test_create_and_get_user_data)
+def test_create_and_get_user(client, base_request, api_auth_token, roles, expected_roles):
     # Create a user
     request = {
         **base_request,
@@ -93,6 +94,7 @@ def test_create_and_get_user(client, base_request, api_auth_token, roles):
     post_response_data = post_response.json()["data"]
     expected_response = {
         **request,
+        "roles": expected_roles,
         "id": post_response_data["id"],
         "created_at": post_response_data["created_at"],
         "updated_at": post_response_data["updated_at"],
@@ -146,7 +148,7 @@ test_create_user_bad_request_data = [
                 "Datetimes provided to dates should have zero time - e.g. be exact dates"
             ],
             "is_active": ["Input should be a valid boolean, unable to interpret input"],
-            "roles": ["Input should be a valid list"],
+            "roles": ["Input should be a valid set"],
         },
         id="invalid types",
     ),
@@ -255,18 +257,16 @@ def test_put_user_roles(client, base_request, api_auth_token, initial_roles, upd
     put_response_data = put_response.json()["data"]
     expected_response_data = {
         **created_user,
-        "roles": updated_roles,
+        "roles": sorted(updated_roles),
         "updated_at": put_response_data["updated_at"],
     }
 
     assert put_response.status_code == 200
-    put_response_data["roles"] = sorted(put_response_data["roles"])
     assert put_response_data == expected_response_data
 
     get_response = client.get(f"/v1/users/{user_id}", headers={"X-Auth": api_auth_token})
     get_response_data = get_response.json()["data"]
 
-    get_response_data["roles"] = sorted(get_response_data["roles"])
     assert get_response_data == expected_response_data
 
 

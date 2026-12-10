@@ -406,7 +406,9 @@ components:
           items:
             $ref: '#/components/schemas/RoleType'
           type: array
+          uniqueItems: true
           title: Roles
+          description: The user's roles, duplicates are ignored
       type: object
       required:
       - first_name
@@ -454,6 +456,7 @@ components:
             $ref: '#/components/schemas/RoleType'
           type: array
           title: Roles
+          description: The user's roles, duplicates are ignored
         id:
           type: string
           format: uuid
