@@ -34,5 +34,10 @@ def cli(ctx: click.Context) -> None:
     ctx.ensure_object(CliContext)
 
 
+#############################################
+# CLI Commands
+#
+# Add any CLI commands created elsewhere below
+#############################################
 cli.add_command(user_cli)
 cli.add_command(spec)
