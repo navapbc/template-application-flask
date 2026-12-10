@@ -57,32 +57,28 @@ The `<lookup>_id` column is an integer that we define, while the description is 
 
 ### Setting up a lookup value in Postgres
 
-First, we need to define the `<lookup>_id` column value for each enum value. This is simply defined
-as a simple mapping next to the enum. For example, this would be defined as:
+Both the mapping and the lookup table are defined in [lookup_models.py](/{{ app_name }}/src/db/models/lookup_models.py),
+which already imports the lookup utilities used below.
+
+First, we need to define the `<lookup>_id` column value for each enum value. This is a simple
+mapping, defined in the `LookupConfig` section of that file. For example:
 
 ```py
-from src.db.models.lookup  import LookupConfig, LookupStr
+from src.constants.lookup_constants import Example
 
-EXAMPLE_CONFIG = LookupConfig([
-        LookupStr(Example.A, 1),
-        LookupStr(Example.B, 2),
-        LookupStr(Example.C, 3),
-        LookupStr(Example.D, 4),
-    ]
-)
+EXAMPLE_CONFIG: LookupConfig[Example] = LookupConfig([
+    LookupStr(Example.A, 1),
+    LookupStr(Example.B, 2),
+    LookupStr(Example.C, 3),
+    LookupStr(Example.D, 4),
+])
 ```
 
-Then we want to define the lookup table in [lookup_models.py](/{{ app_name }}/src/db/models/lookup_models.py) as:
+Then we want to define the lookup table in the `Lookup Tables` section of the same file:
 
 ```py
-from sqlalchemy.orm import Mapped, mapped_column
-
-import src.constants.lookup_constants as lookup_constants
-from src.db.models.lookup import Lookup, LookupRegistry, LookupTable
-from src.db.models.base import TimestampMixin
-
-@LookupRegistry.register_lookup(lookup_constants.EXAMPLE_CONFIG)
-class LkExample(LookupTable, TimestampMixin):
+@LookupRegistry.register_lookup(EXAMPLE_CONFIG)
+class LkExample(BaseLookupTable, TimestampMixin):
     __tablename__ = "lk_example"
 
     example_id: Mapped[int] = mapped_column(primary_key=True)
@@ -94,9 +90,10 @@ class LkExample(LookupTable, TimestampMixin):
 ```
 
 The table definition itself is pretty straightforward, and follows our usual approach to any SQLAlchemy model.
+As with any new table, create a migration for it (see [Database Management](./database/database-management.md#creating-new-migrations)).
 
 The [LookupRegistry](/{{ app_name }}/src/db/models/lookup/lookup_registry.py) is a global registry that defines the table for each lookup value. This is used in two ways:
-1. When running DB migrations, the enum values will be merged into the corresponding Lookup table automatically
+1. When running DB migrations with `make db-migrate`, the enum values will be merged into the corresponding Lookup table automatically after the migrations run.
 2. When defining a database table with a foreign key to these lookup values, handles converting to/from an enum.
 
 In order to reference these lookup values on another table, you just need to define it like so:

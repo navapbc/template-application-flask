@@ -6,23 +6,22 @@ import pwd
 import sys
 from typing import Any, cast
 
-from pydantic_settings import SettingsConfigDict
+from pydantic_settings import BaseSettings, SettingsConfigDict
 
 import src.logging.audit
 import src.logging.formatters as formatters
 import src.logging.pii as pii
-from src.util.env_config import PydanticBaseEnvConfig
 
 logger = logging.getLogger(__name__)
 
 _original_argv = tuple(sys.argv)
 
 
-class HumanReadableFormatterConfig(PydanticBaseEnvConfig):
+class HumanReadableFormatterConfig(BaseSettings):
     message_width: int = formatters.HUMAN_READABLE_FORMATTER_DEFAULT_MESSAGE_WIDTH
 
 
-class LoggingConfig(PydanticBaseEnvConfig):
+class LoggingConfig(BaseSettings):
     model_config = SettingsConfigDict(env_prefix="log_", env_nested_delimiter="__")
 
     format: str = "json"
