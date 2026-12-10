@@ -28,21 +28,22 @@ class Example(StrEnum):
 This would allow any values a,b,c,d - note that the value, and not the name of the
 lookup variable is used. `A` would not be considered valid while `a` would.
 
-## Using a lookup value in a Marshmallow schema
+## Using a lookup value in an API schema
 
-Enums are directly supported as a field type in Marshmallow, and only require specifying the field like:
+Enums are directly supported as a field type in pydantic, and only require using the enum as the field's type:
 
 ```py
+from pydantic import Field
 
-class ExampleSchema(Schema):
+from src.api.schemas.base_schema import RequestSchema
+from src.constants.lookup_constants import Example
 
-    my_example_field = fields.Enum(
-        Example, metadata={"description": "The example field", "example": Example.A}, by_value=True
-    )
+class ExampleRequestSchema(RequestSchema):
+    my_example_field: Example = Field(description="The example field", examples=[Example.A])
 ```
 
-The OpenAPI schema generated will automatically handle specifying which fields are allowed
-and error if any non-specified values are submitted. No additional configuration necessary.
+The generated OpenAPI spec will list which values are allowed, and requests with any other
+value are rejected with a 422 validation error. No additional configuration necessary.
 
 ## Lookup values in our Postgres DB
 

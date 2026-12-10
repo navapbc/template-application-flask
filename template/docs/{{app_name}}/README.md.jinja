@@ -5,44 +5,56 @@
 This is the API layer. It includes a few separate components:
 
 * The REST API
-* Backend & utility scripts
+* CLI commands, for backend and utility scripts
 
 ## Project Directory Structure
 
 ```text
 root
-├── app
+├── {{ app_name }}
 │   └── src
+│       └── adapters            Clients for external systems, like the DB
+│       └── api                 API routes, request/response schemas, and error handling
 │       └── auth                Authentication code for API
+│       └── cli                 CLI commands that run separate from the API
+│       └── constants           Shared constants, like the enums for lookup values
 │       └── db
 │           └── models          DB model definitions
 │           └── migrations      DB migration configs
 │               └── versions    The DB migrations
-│       └── logging
-│       └── route               API route definitions
-│           └── handler         API route implementations
-│       └── scripts             Backend scripts that run separate from the application
-|       └── services            Methods for service layer
+│       └── logging             Logging configuration
+│       └── pagination          Pagination utilities for DB queries
+│       └── services            Methods for service layer
+│       └── task                Setup for processes that run outside of the API, like CLI commands
 │       └── util                Utility methods and classes useful to most areas of the code
 │
 │   └── tests
-│   └── local.env           Environment variable configuration for local files
-│   └── Makefile            Frequently used CLI commands for docker and utilities
-│   └── pyproject.toml      Python project configuration file
-│   └── Dockerfile          Docker build file for project
-└── └── docker-compose.yml  Config file for docker-compose tool, used for local development
+│   └── tool                    Local development tools, like the interactive console (make console)
+│   └── local.env               Environment variable configuration for local files
+│   └── Makefile                Frequently used CLI commands for docker and utilities
+│   └── pyproject.toml          Python project configuration file
+│   └── Dockerfile              Docker build file for project
+│   └── gunicorn.conf.py        Server configuration for non-local environments
+│   └── openapi.generated.yml   Generated OpenAPI spec, see API Details
+└── └── docker-compose.yml      Config file for docker-compose tool, used for local development
 ```
 
 ## Information
 
 * [API Technical Overview](./technical-overview.md)
+* [API Details](./api-details.md)
 * [Database Management](./database/database-management.md)
+* [Database Access Management](./database/database-access-management.md)
+* [Testing with the Database](./database/database-testing.md)
+* [Lookup Values](./lookup-values.md)
+* [Logging Configuration](./monitoring-and-observability/logging-configuration.md)
+* [Logging Conventions](./monitoring-and-observability/logging-conventions.md)
 * [Formatting and Linting](./formatting-and-linting.md)
 * [Writing Tests](./writing-tests.md)
 
 ## Some Useful Commands
 
-`make test` will run all of the tests. Additional arguments can be passed to this command which will be passed to pytest like so: `make test args="tests/api/route -v"` which would run all tests in the route folder with verbosity increased. See the [Pytest Docs](https://docs.pytest.org/en/7.1.x/reference/reference.html#command-line-flags) for more details on CLI flags you can set.
+`make test` will run all of the tests. Additional arguments can be passed to this command which will be passed to pytest like so: `make test args="tests/src/route -v"` which would run all tests in the route folder with verbosity increased. See the [Pytest Docs](https://docs.pytest.org/en/stable/reference/reference.html#command-line-flags) for more details on CLI flags you can set.
 
 `make clean-volumes` will spin down the docker containers + delete the volumes. This can be useful to reset your DB, or fix any bad states your local environment may have gotten into.
 
@@ -113,7 +125,7 @@ The API can be run in debug mode that allows for remote attach debugging (curren
 - Requirements:
 
   - VSCode Python extension
-  - Installed `debugpy` dev package defined in `pyproject.toml` (run `make setup-local`)
+  - The `debugpy` dev package defined in `pyproject.toml`, which is already installed in the dev Docker image
 
 - First create a file `.vscode/launch.json` in the root of your repository - as shown below. (Default name of `Python: Remote Attach`)
 
@@ -173,12 +185,13 @@ for any breaking changes of features you may use
 To upgrade the Python version, make changes in the following places:
 1. Local Python version (see more about managing local Python versions in [getting started](/docs/{{ app_name }}/getting-started.md))
 2. [Dockerfile](/{{ app_name }}/Dockerfile)
-    search for the line `FROM python:3.14-slim as base` - supported versions can be found on [Dockerhub](https://hub.docker.com/_/python)
+    search for the line `FROM python:3.15-slim AS base` - supported versions can be found on [Dockerhub](https://hub.docker.com/_/python)
 3. [pyproject.toml](/{{ app_name }}/pyproject.toml)
     search for the line
     ```toml
-   [project]
-    requires-python = ">=3.14,<3.15"
+    [project]
+    requires-python = ">=3.15,<3.16"
     ```
-   Then run `uv lock` to update the [uv.lock](/{{ app_name }}/uv.lock) file.
+    and also update the Python version in `classifiers`, and in `target-version` under `[tool.ruff]`.
+    Then run `uv lock` to update the [uv.lock](/{{ app_name }}/uv.lock) file.
 4. [.python-version](/{{ app_name }}/.python-version) which is used by tools like pyenv

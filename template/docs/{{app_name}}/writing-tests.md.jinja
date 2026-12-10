@@ -15,8 +15,8 @@ conventions](https://docs.pytest.org/en/stable/goodpractices.html#conventions-fo
 For this project specifically:
 
 - All tests live under `{{ app_name }}/tests/`
-- Under `tests/`, the organization mirrors the source code structure
-  - The tests for `{{ app_name }}/src/route/` are found at `{{ app_name }}/test/api/route/`
+- Under `tests/src/`, the organization mirrors the source code structure
+  - The tests for `{{ app_name }}/src/logging/` are found at `{{ app_name }}/tests/src/logging/`
 - Create `__init__.py` files for each directory. This helps [avoid name
   conflicts when pytest is resolving
   tests](https://docs.pytest.org/en/stable/goodpractices.html#tests-outside-application-code).
@@ -25,9 +25,9 @@ For this project specifically:
   `test_foo.py`.
 - Test cases should begin with the `test_` prefix, followed by the function it's
   testing and some description of what about the function it is testing.
-  - In `tests/api/route/test_healthcheck.py`, the `test_get_healthcheck_200` function is a test
-    (because it begins with `test_`), that covers the `healthcheck_get` function's
-    behavior around 201 responses.
+  - In `tests/src/route/test_healthcheck.py`, the `test_get_healthcheck_200` function is a test
+    (because it begins with `test_`), that covers the `health` function's
+    behavior around 200 responses.
   - Tests can be grouped in classes starting with `Test`, methods that start
     with `test_` will be picked up as tests, for example
     `TestFeature::test_scenario`.
@@ -47,8 +47,8 @@ They should never be imported directly.
 
 The main `tests/conftest.py` holds widely useful fixtures included for all
 tests. Scoped `conftest.py` files can be created that apply only to the tests
-below them in the directory hierarchy, for example, the `tests/db/conftest.py`
-file would only be loaded for tests under `tests/db/`.
+below them in the directory hierarchy, for example, a `tests/src/db/conftest.py`
+file would only be loaded for tests under `tests/src/db/`.
 
 [More info](https://docs.pytest.org/en/latest/how-to/fixtures.html?highlight=conftest#scope-sharing-fixtures-across-classes-modules-packages-or-session)
 

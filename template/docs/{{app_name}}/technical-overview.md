@@ -8,8 +8,10 @@
 ## Key Technologies
 
 The API is written in Python, utilizing FastAPI as the web application
-framework, served by uvicorn. The API is described in the code via pydantic
-models, from which FastAPI generates the OpenAPI specification.
+framework. Locally it is served by uvicorn, and in deployed environments by
+gunicorn running uvicorn workers (see `gunicorn.conf.py`). The API is described
+in the code via pydantic models, from which FastAPI generates the OpenAPI
+specification.
 
 SQLAlchemy is the ORM, with migrations driven by Alembic. pydantic is used in
 many spots for parsing data (and often serializing it to json or plain
@@ -23,14 +25,14 @@ generally preferred.
 - [pydantic][pydantic-home] ([source code][pydantic-src])
 - [uv](https://docs.astral.sh/uv/) - Python dependency management
 
-[oas-docs]: http://spec.openapis.org/oas/v3.0.3
+[oas-docs]: https://spec.openapis.org/oas/v3.1.0
 [oas-swagger-docs]: https://swagger.io/docs/specification/about/
 
 [fastapi-home]: https://fastapi.tiangolo.com/
 [fastapi-src]: https://github.com/fastapi/fastapi
 
-[pydantic-home]:https://pydantic-docs.helpmanual.io/
-[pydantic-src]: https://github.com/samuelcolvin/pydantic/
+[pydantic-home]: https://docs.pydantic.dev/
+[pydantic-src]: https://github.com/pydantic/pydantic
 
 [sqlalchemy-home]: https://www.sqlalchemy.org/
 [sqlalchemy-src]: https://github.com/sqlalchemy/sqlalchemy
