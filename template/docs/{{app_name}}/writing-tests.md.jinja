@@ -82,7 +82,8 @@ The build strategy is useful if the code under test just needs the data on the
 model and doesn't actually perform any database interactions.
 
 In order to use the create strategy, pull in the `enable_factory_create`
-fixture.
+fixture. See [Testing with the Database](./database/database-testing.md) for how
+data created in tests is cleaned up between tests.
 
 Regardless of the strategy, you can override the values for attributes on the
 generated models by passing them into the factory call, for example:

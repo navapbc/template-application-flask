@@ -58,6 +58,21 @@ $ make db-migrate-create MIGRATE_MSG="<brief description of change>"
 $ make db-migrate
 ```
 
+> [!IMPORTANT]
+> If you add a new file of models, import it in `src/db/models/__init__.py` alongside the
+> existing model modules, and add it to `__all__` (otherwise the linter flags it as unused):
+>
+> ```python
+> from . import base, example_models, lookup_models, user_models
+>
+> __all__ = ["metadata", "example_models", "user_models", "lookup_models"]
+> ```
+>
+> Alembic only knows about the tables in modules imported there, so without this, the generated
+> migration won't include your new tables. This is easy to miss, because the app and tests can
+> still work: anything that imports your models registers their tables. For example, a test that
+> imports your models registers them before the test database tables are created.
+
 <details>
     <summary>Example: Adding a new column to an existing table:</summary>
 
