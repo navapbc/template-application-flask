@@ -41,7 +41,6 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
     for error in exc.errors():
         # The first part of the location is where the field was (body, path, query, header)
         field = ".".join(str(part) for part in error["loc"][1:])
-        # Note that we intentionally don't return the value as it could contain PII
         errors.append(
             ValidationErrorSchema(
                 type=error["type"],

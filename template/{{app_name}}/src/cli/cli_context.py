@@ -1,13 +1,8 @@
 """
 Shared state and helpers for CLI commands.
 
-The root CLI group (see src/cli/main.py) puts a CliContext on the click
-context, which commands can use to get a database session:
-
-    @my_group.command("do-thing")
-    @with_db_session()
-    def do_thing(db_session: db.Session) -> None:
-        ...
+The root CLI group puts a CliContext on the click context, which with_db_session
+uses to get a database session. See src/cli/commands/registry.py for how to add a command.
 """
 
 import dataclasses
@@ -47,7 +42,9 @@ def with_db_session[**P, T]() -> Callable[
         def wrapper(*args: P.args, **kwargs: P.kwargs) -> T:
             cli_context = click.get_current_context().find_object(CliContext)
             if cli_context is None:
-                raise Exception("Command must be run via the root CLI group in src/cli/main.py")
+                raise Exception(
+                    "Command must be registered with cli.add_command, see src/cli/commands/registry.py"
+                )
 
             with cli_context.db_client.get_session() as session:
                 return f(session, *args, **kwargs)

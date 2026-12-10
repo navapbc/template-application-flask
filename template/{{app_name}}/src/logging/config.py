@@ -31,11 +31,19 @@ class LoggingConfig(PydanticBaseEnvConfig):
     human_readable_formatter: HumanReadableFormatterConfig = HumanReadableFormatterConfig()
 
 
+class _ConsoleHandler(logging.StreamHandler):
+    """Marker subclass for the stdout handler LoggingContext adds to the root logger.
+
+    Lets LoggingContext tell its own handler apart from other handlers on the
+    root logger (e.g. ones added by pytest's caplog fixture).
+    """
+
+
 class LoggingContext(contextlib.AbstractContextManager[None]):
     """
     A context manager for handling setting up the logging stream.
 
-    To help facillitate being able to test logging, we need to be able
+    To help facilitate being able to test logging, we need to be able
     to easily create temporary output streams and then tear them down.
 
     When this context manager is torn down, the stream handler created
@@ -55,12 +63,23 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
     # handler will have been removed
     logger.info("example log message")
     ```
-    Note that any other handlers added to the root logger won't be affected
-    and calling this multiple times before exit would result in duplicate logs.
+    Note that any other handlers added to the root logger won't be affected.
+
+    Initializing logging while it is already initialized (e.g. the CLI building
+    the API app, which initializes logging itself) reuses the existing console
+    handler rather than adding a second one, which would duplicate every log.
+    Only the context that created the handler removes it on exit.
     """
 
     def __init__(self, program_name: str) -> None:
-        self._configure_logging()
+        existing_handler = next(
+            (h for h in logging.root.handlers if isinstance(h, _ConsoleHandler)), None
+        )
+        self._owns_handler = existing_handler is None
+        if existing_handler is None:
+            self._configure_logging()
+        else:
+            self.console_handler = existing_handler
         log_program_info(program_name)
 
     def __enter__(self) -> None:
@@ -73,7 +92,9 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
         # This is useful in the test suite, since multiple tests may initialize
         # separate duplicate handlers. This allows for easier cleanup for each
         # of those tests.
-        logging.root.removeHandler(self.console_handler)
+        # A nested context reusing an outer context's handler leaves it in place.
+        if self._owns_handler:
+            logging.root.removeHandler(self.console_handler)
 
     def _configure_logging(self) -> None:
         """Configure logging for the application.
@@ -92,12 +113,14 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
         # In contrast, logging.config.dictConfig() would overwrite any existing loggers.
         # This is important during testing, since fixtures like `caplog` add handlers that would
         # get overwritten if we call logging.config.dictConfig() during the scope of the test.
-        self.console_handler = logging.StreamHandler(sys.stdout)
+        self.console_handler = _ConsoleHandler(sys.stdout)
         formatter = get_formatter(config)
         self.console_handler.setFormatter(formatter)
         self.console_handler.addFilter(pii.mask_pii)
         logging.root.addHandler(self.console_handler)
         logging.root.setLevel(config.level)
+
+        logging.captureWarnings(True)
 
         if config.enable_audit:
             src.logging.audit.init()

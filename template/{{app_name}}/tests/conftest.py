@@ -10,10 +10,12 @@ from fastapi.testclient import TestClient
 
 import src.adapters.db as db
 import src.app as app_entry
+import src.logging.api_logger as api_logger
+import src.logging.config as logging_config
 import tests.src.db.models.factories as factories
 from src.adapters.db import fastapi_db
 from src.cli.cli_context import CliContext
-from src.cli.main import cli
+from src.cli.commands.registry import cli
 from src.db import models
 from src.db.models.lookup.sync_lookup_values import sync_lookup_values
 from tests.lib import db_testing
@@ -44,6 +46,34 @@ def monkeypatch_module():
     mpatch = _pytest.monkeypatch.MonkeyPatch()
     yield mpatch
     mpatch.undo()
+
+
+####################
+# Logging
+####################
+
+
+@pytest.fixture(autouse=True)
+def restore_global_log_context():
+    """Undo changes a test makes to the process-wide log context, e.g. by running a
+    background_task, which sets task_name and app.name, so they don't leak into other tests."""
+    original = dict(api_logger._GLOBAL_LOG_CONTEXT)
+    yield
+    api_logger._GLOBAL_LOG_CONTEXT.clear()
+    api_logger._GLOBAL_LOG_CONTEXT.update(original)
+
+
+@pytest.fixture
+def without_existing_console_handler():
+    """Detach any console handler left on the root logger, e.g. by the session-scoped
+    app fixture, so the test initializes logging from a clean state rather than
+    reusing that handler."""
+    existing = [h for h in logging.root.handlers if isinstance(h, logging_config._ConsoleHandler)]
+    for handler in existing:
+        logging.root.removeHandler(handler)
+    yield
+    for handler in existing:
+        logging.root.addHandler(handler)
 
 
 ####################
