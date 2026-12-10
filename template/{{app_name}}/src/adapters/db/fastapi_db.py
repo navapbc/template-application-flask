@@ -90,8 +90,9 @@ def with_db_session(
     """Build a FastAPI dependency that provides a database session.
 
     A new session is created for each request and closed once the request
-    finishes. A transaction is not started automatically.
-    To start a transaction use db_session.begin()
+    finishes. Use `with db_session.begin():` for a transaction. Note the session
+    also starts one automatically on its first query, after which calling
+    db_session.begin() raises an error, so call it before running any queries.
 
     Usage:
         @router.get("/foo")

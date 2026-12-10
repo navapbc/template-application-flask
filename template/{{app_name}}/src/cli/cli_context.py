@@ -33,8 +33,10 @@ def with_db_session[**P, T]() -> Callable[
     """Decorator for CLI commands that need a database session.
 
     This decorator will create a new session object and pass it to the function
-    as the first positional argument. A transaction is not started automatically.
-    To start a transaction use db_session.begin()
+    as the first positional argument. Use `with db_session.begin():` for a
+    transaction. Note the session also starts one automatically on its first
+    query, after which calling db_session.begin() raises an error, so call it
+    before running any queries.
     """
 
     def decorator(f: Callable[Concatenate[db.Session, P], T]) -> Callable[P, T]:

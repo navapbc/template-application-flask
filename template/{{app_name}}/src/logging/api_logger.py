@@ -1,19 +1,36 @@
 """Module for adding standard logging functionality to a FastAPI app.
 
-This module configures an application's logger to add extra data
-to all log messages. App data such as the app name and request data
-such as the request method, route, and query parameters are added
-to the log record.
+This module adds extra data to all log messages. App data such as the app name,
+and request data such as the request method, route, and query parameters, are
+added to the log record.
 
 This module also configures the app to log the start and end of every request.
 
-Usage:
+Usage (create_app() in src/app.py already does this):
+    import src.logging
     import src.logging.api_logger as api_logger
 
-    logger = logging.getLogger(__name__)
-    app = create_app()
+    src.logging.init(__package__)
+    api_logger.init_app(logging.root, app, app_name="my_app")
 
-    api_logger.init_app(logger, app)
+Pass the root logger, after src.logging.init() has added its handler to it. The
+extra data is added by filters on the given logger's handlers, so a logger with no
+handlers (like one from logging.getLogger(__name__)) adds nothing, and neither
+does any handler added to the root logger afterwards.
+
+To add your own data to logs, use:
+    add_extra_data_to_current_request_logs() for the rest of the current request
+    add_extra_data_to_global_logs() for the rest of the process
+
+Things to know about log data outside of a single request:
+    * Global log data is never cleared, so anything added stays for the rest of the
+      process, eg. the task_name that background_task adds. Use this for
+      anything that you want to be the same for an entire process like the environment,
+      task name, or a run ID.
+    * Threads you start yourself don't get the current request's log data, and
+      add_extra_data_to_current_request_logs() raises an error in them.
+    * Starlette BackgroundTasks run before "end request" is logged, so the
+      response.time_ms of that log includes the time they took.
 """
 
 import logging
@@ -52,9 +69,13 @@ _REQUEST_LOG_CONTEXT: ContextVar[_RequestLogContext | None] = ContextVar(
 def init_general_logging(app_logger: logging.Logger, app_name: str) -> None:
     """Initialize logging that doesn't depend on an API app
 
-    If possible, use init_app instead which is called when we
-    create the API app, this is only necessary for scripts that
-    don't run via the API, like our Alembic migrations
+    Adds the global and request log data to every log record from app_logger's
+    handlers (see the module docstring for which logger to pass), and adds the
+    app name and environment to the global log data.
+
+    There's generally no need to call this directly. init_app calls it for the API,
+    and background_task calls it for processes that run outside of the API, like CLI
+    commands and migrations run with `make db-migrate`.
     """
     # Need to add filters to each of the handlers rather than to the logger itself, since
     # messages are passed directly to the ancestor loggers' handlers bypassing any filters
@@ -75,20 +96,15 @@ def init_general_logging(app_logger: logging.Logger, app_name: str) -> None:
 
 
 def init_app(app_logger: logging.Logger, app: FastAPI, app_name: str) -> None:
-    """Initialize the API app logger.
+    """Initialize logging for the API app.
 
     Adds app data and request data to every log record using log filters.
     See https://docs.python.org/3/howto/logging-cookbook.html#using-filters-to-impart-contextual-information
 
-    Also configures the app to log the start and end of every request using the given logger.
+    Also adds RequestLoggingMiddleware to the app, which logs the start and end of
+    every request.
 
-    Usage:
-        import src.logging.api_logger as api_logger
-
-        logger = logging.getLogger(__name__)
-        app = create_app()
-
-        api_logger.init_app(logger, app, "my_app")
+    create_app() in src/app.py already calls this, see the module docstring for usage.
     """
     app.add_middleware(RequestLoggingMiddleware)
 

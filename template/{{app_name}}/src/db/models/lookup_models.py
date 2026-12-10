@@ -21,8 +21,7 @@ ROLE_TYPE_CONFIG: LookupConfig[RoleType] = LookupConfig([
 
 class BaseLookupTable(LookupTable, Base):
     """
-    Base lookup table class that includes the AppSchemaTable as well
-    so that the tables end up in the grantor schema.
+    Base class for the lookup tables defined in this file.
     """
 
     __abstract__ = True

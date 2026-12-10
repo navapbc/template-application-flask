@@ -28,7 +28,10 @@ class User(Base, IdMixin, TimestampMixin):
         "Role", back_populates="user", cascade="all, delete-orphan", order_by="Role.role_type"
     )
 
-    # TODO - document what/why this is
+    # The user's roles as plain RoleType values, rather than the Role rows in link_roles.
+    # Reading it gives the role_type of each Role, and assigning a list of RoleTypes
+    # creates a Role for each, so the rest of the code doesn't need to handle Role
+    # objects directly, eg. User(roles=[RoleType.USER]).
     roles: AssociationProxy[set[RoleType]] = association_proxy(
         "link_roles", "role_type", creator=lambda obj: Role(role_type=obj)
     )

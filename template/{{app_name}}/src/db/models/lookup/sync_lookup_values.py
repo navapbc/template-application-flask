@@ -11,15 +11,7 @@ logger = logging.getLogger(__name__)
 
 
 def _sync_lookup_values(db_client: PostgresDBClient | None = None) -> None:
-    """
-    Sync lookup values to the DB, adding or updating any
-    values that aren't already present.
-
-    Sync is based on the primary key integer of the lookup
-    tables, so changing the description will work, and adding
-    new ones is possible, but you cannot reuse existing numbers
-    which the utilities prevent anyways.
-    """
+    """See sync_lookup_values"""
     logger.info("Beginning sync of lookup values to DB")
 
     if not db_client:
@@ -64,13 +56,19 @@ def _sync_lookup_for_table(
 
 def sync_lookup_values(db_client: PostgresDBClient | None = None) -> None:
     """
-    Sync lookup values to the DB, adding or updating any
-    values that aren't already present.
+    Sync lookup values to the DB, adding any that aren't present
+    yet, and updating the description of any that changed.
 
-    Sync is based on the primary key integer of the lookup
-    tables, so changing the description will work, and adding
-    new ones is possible, but you cannot reuse existing numbers
-    which the utilities prevent anyways.
+    Sync is based on the primary key integer of the lookup tables,
+    so changing an enum's value (stored as the description) works,
+    as does adding new ones. Rows for values removed from a
+    LookupConfig are never deleted.
+
+    A LookupConfig rejects duplicate integers within itself, but nothing
+    stops a new value reusing the integer of a removed one, which would
+    silently change the meaning of any existing rows that reference it.
+
+    This runs after migrations with `make db-migrate`, see src/db/migrations/run.py.
     """
     if not db_client:
         db_client = PostgresDBClient(get_db_config())

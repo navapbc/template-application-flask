@@ -17,8 +17,9 @@ Usage:
 
     # ORM style usage
     with db_client.get_session() as session:
-        session.query(...)
+        # begin() must come before any queries, see DBClient.get_session
         with session.begin():
+            session.execute(...)
             session.add(...)
 """
 

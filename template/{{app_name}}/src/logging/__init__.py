@@ -5,8 +5,9 @@ The formatter that is used is determined by the environment variable
 LOG_FORMAT. If the environment variable is not set, the JSON formatter
 is used by default. See src.logging.formatters for more information.
 
-The logger also adds a PII mask filter to the root logger. See
-src.logging.pii for more information.
+The logger also adds a PII mask filter to the handler it adds to the root
+logger. Any other handler you add won't mask PII unless you add the filter
+to it as well. See src.logging.pii for more information.
 
 Usage:
     import src.logging

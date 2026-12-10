@@ -99,7 +99,7 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
         """Configure logging for the application.
 
         Configures the root module logger to log to stdout.
-        Adds a PII mask filter to the root logger.
+        Adds a PII mask filter to the stdout handler (not the root logger itself).
         Also configures log levels third party packages.
         """
         config = LoggingConfig()

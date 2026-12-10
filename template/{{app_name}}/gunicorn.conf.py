@@ -2,7 +2,7 @@
 Configuration file for the Gunicorn server used to run the application in production environments.
 
 Attributes:
-    bind(str): The socket to bind. Formatted as '0.0.0.0:$PORT'.
+    bind(str): The socket to bind. Formatted as '$HOST:$PORT', see AppConfig.
     workers(int): The number of worker processes for handling requests.
     worker_class(str): Runs each worker as a uvicorn ASGI server, as gunicorn only natively supports WSGI.
     keepalive(int): Seconds to keep an idle connection open for reuse.

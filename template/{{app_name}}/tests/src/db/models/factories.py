@@ -15,7 +15,6 @@ from collections.abc import Generator
 import factory
 import faker
 from factory.enums import CREATE_STRATEGY
-from sqlalchemy.orm import scoped_session
 
 import src.adapters.db as db
 import src.db.models.user_models as user_models
@@ -23,34 +22,11 @@ import src.util.datetime_util as datetime_util
 from src.constants.lookup_constants import RoleType
 from tests.src.db_test_models import db_test_models
 
+# Only set by the pytest fixture `enable_factory_create`, so that
+# tests do not unintentionally write to the database.
 _db_session: db.Session | None = None
 
 fake = faker.Faker()
-
-
-def get_db_session() -> db.Session:
-    # _db_session is only set in the pytest fixture `enable_factory_create`
-    # so that tests do not unintentionally write to the database.
-    if _db_session is None:
-        raise Exception(
-            """Factory db_session is not initialized.
-
-            If your tests don't need to cover database behavior, consider
-            calling the `build()` method instead of `create()` on the factory to
-            not persist the generated model.
-
-            If running tests that actually need data in the DB, pull in the
-            `enable_factory_create` fixture to initialize the db_session.
-            """
-        )
-
-    return _db_session
-
-
-# The scopefunc ensures that the session gets cleaned up after each test
-# it implicitly calls `remove()` on the session.
-# see https://docs.sqlalchemy.org/en/20/orm/contextual.html
-Session = scoped_session(lambda: get_db_session(), scopefunc=lambda: get_db_session())
 
 # How many .create()/.create_batch() calls are currently in progress. Only the
 # outermost call (depth 1) commits, see BaseFactory._commit_when_done

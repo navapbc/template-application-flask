@@ -5,14 +5,6 @@
 # TODO[jinja] - {{  app_name }}
 APP_NAME := template-app
 
-# Adding this to the end of a script that outputs JSON will convert
-# it to a readable format with timestamps and color-coding.
-#
-# Note that you can also change the LOG_FORMAT env var to switch
-# between JSON & human readable format. This is left in place
-# in the event JSON is output from a process we don't log.
-DECODE_LOG := 2>&1 | python3 -u src/logging/util/decodelog.py
-
 # Required for CI flags below to work properly
 SHELL = /bin/bash -o pipefail
 
@@ -20,6 +12,7 @@ SHELL = /bin/bash -o pipefail
 # This variable is used to display errors from MyPy in the 'Files Changed'
 # section of a pull request. If this is set to the incorrect value, you won't be able
 # to see the errors on the correct files in that section
+# TODO[jinja] - {{ app_name }}
 APP_DIR := app
 ifdef CI
  DOCKER_EXEC_ARGS := -T -e CI -e PYTEST_ADDOPTS="--color=yes"

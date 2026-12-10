@@ -34,9 +34,10 @@ def background_task[**P, T](task_name: str) -> Callable[[Callable[P, T]], Callab
     """Decorator for the entrypoint of a process that runs outside the API,
     e.g. a script in [project.scripts] of pyproject.toml or a CLI command.
 
-    Sets up logging for the duration of the call, logs the start and end of
-    the task with its duration, and logs how it ended before exiting:
-      - returned, or sys.exit(0): "Completed <task_name>"
+    Sets up logging for the duration of the call, adds task_name and a random
+    task_id to every log, logs the start and end of the task with its duration,
+    and logs how it ended before exiting:
+      - returned, or sys.exit(0): "Completed task"
       - sys.exit(code) with a non-zero code: an error with the code
       - CTRL+C (KeyboardInterrupt): an error, exit status 1
       - any other exception: an error with the traceback, exit status 1
