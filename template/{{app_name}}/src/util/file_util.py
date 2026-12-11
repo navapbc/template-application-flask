@@ -56,24 +56,25 @@ def open_stream(
     path: str | Path, mode: str = "r", encoding: str | None = None, content_type: str | None = None
 ) -> Any:
     if is_s3_path(path):
-        s3_client = get_s3_client()
-
-        so_config = Config(
-            max_pool_connections=10,
-            connect_timeout=60,
-            read_timeout=60,
-            retries={"max_attempts": 10},
+        s3_client = boto3.client(
+            "s3",
+            config=Config(
+                max_pool_connections=10,
+                connect_timeout=60,
+                read_timeout=60,
+                retries={"max_attempts": 10},
+            ),
         )
+        so_transport_params: dict[str, Any] = {"client": s3_client}
 
-        client_kwargs = {"config": so_config}
         # By default all files uploaded to s3 have a generic "application/octet-stream" content-type
         # which means if they're opened in a browser they always download.
         # We can set the content type (mimetype) by passing it to the create multipart upload function.
         # See: https://github.com/piskvorky/smart_open?tab=readme-ov-file#s3-advanced-usage
         if content_type:
-            client_kwargs["S3.Client.create_multipart_upload"] = {"ContentType": content_type}
-
-        so_transport_params = {"client_kwargs": client_kwargs, "client": s3_client}
+            so_transport_params["client_kwargs"] = {
+                "S3.Client.create_multipart_upload": {"ContentType": content_type}
+            }
 
         return smart_open.open(path, mode, transport_params=so_transport_params, encoding=encoding)
     else:

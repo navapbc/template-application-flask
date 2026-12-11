@@ -1,3 +1,4 @@
+import io
 import logging
 import re
 
@@ -108,6 +109,18 @@ def test_log_exception(init_test_logger, caplog):
             {"message": "text *********"},
             id="pii in interpolation args",
         ),
+        pytest.param(
+            ("%d bytes", 123456789),
+            None,
+            {"message": "********* bytes"},
+            id="pii in a number arg",
+        ),
+        pytest.param(
+            ("user %(name)s", {"name": "bob"}),
+            None,
+            {"message": "user bob"},
+            id="mapping args",
+        ),
     ],
 )
 def test_mask_pii(init_test_logger, caplog: pytest.LogCaptureFixture, args, extra, expected):
@@ -117,3 +130,50 @@ def test_mask_pii(init_test_logger, caplog: pytest.LogCaptureFixture, args, extr
 
     assert len(caplog.records) == 1
     assert_dict_contains(caplog.records[0].__dict__, expected)
+
+
+@pytest.mark.parametrize(
+    "formatter",
+    [formatters.HumanReadableFormatter(), formatters.JsonFormatter()],
+    ids=["human-readable", "json"],
+)
+def test_mask_pii_in_exception(capsys: pytest.CaptureFixture, monkeypatch, formatter):
+    # Use a separate logger, as pytest's log capturing handlers on the root logger
+    # format the traceback before ours does, which would hide formatting errors
+    logger = logging.getLogger("test_mask_pii_in_exception")
+    monkeypatch.setattr(logger, "propagate", False)
+    stream = io.StringIO()
+    console_handler = config._ConsoleHandler(stream)
+    console_handler.setFormatter(formatter)
+    logger.addHandler(console_handler)
+
+    try:
+        raise ValueError("bad tin 123456789")
+    except ValueError:
+        logger.exception("failed")
+    finally:
+        logger.removeHandler(console_handler)
+
+    output = stream.getvalue()
+    assert "ValueError: bad tin *********" in output
+    # Not in the log, or in an error printed when formatting the log fails
+    assert "123456789" not in output + capsys.readouterr().err
+
+
+def test_mask_pii_added_by_filters(capsys: pytest.CaptureFixture):
+    # Data added by filters, like the request data from api_logger, is masked too,
+    # even though those filters are added after logging is initialized
+    def add_ssn(record: logging.LogRecord) -> bool:
+        record.ssn = "123456789"
+        return True
+
+    with src.logging.init("test_logging"):
+        console_handler = next(
+            h for h in logging.root.handlers if isinstance(h, config._ConsoleHandler)
+        )
+        console_handler.addFilter(add_ssn)
+        logging.getLogger(__name__).info("hello")
+
+    output = capsys.readouterr().out
+    assert "ssn=*********" in output or '"ssn":"*********"' in output
+    assert "123456789" not in output

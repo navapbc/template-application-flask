@@ -4,7 +4,7 @@
 # Expects JSON log lines or `docker compose log` output on stdin and outputs plain text lines on
 # stdout.
 #
-# It imports from src.util (which depends on pytz), so run it from the project's environment, eg:
+# It imports from src.util, so run it from the project's environment, eg:
 #   docker compose logs --no-color | uv run python -m src.logging.decodelog
 #
 # mypy: disallow-untyped-defs

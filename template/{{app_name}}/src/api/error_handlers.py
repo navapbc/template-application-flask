@@ -46,7 +46,9 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
                 type=error["type"],
                 message=error["msg"],
                 field=field or None,
-                value=error.get("input", None),
+                # A missing field has no value, its input is the whole object it's missing
+                # from (eg. the request body), so don't echo that back for every missing field
+                value=None if error["type"] == "missing" else error.get("input"),
             )
         )
 

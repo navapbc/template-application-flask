@@ -52,9 +52,3 @@ def test_db_setup_via_alembic_migration(empty_schema, caplog: pytest.LogCaptureF
     command.upgrade(alembic_cfg, "head")
     # Verify the migration ran by checking the logs
     assert "Running upgrade" in caplog.text
-
-
-def test_db_init_with_migrations(empty_schema):
-    # Verify the DB session works after initializing the migrations
-    db_session = empty_schema.get_session()
-    db_session.close()

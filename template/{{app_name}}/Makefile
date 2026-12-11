@@ -104,13 +104,12 @@ check: format-check lint test
 # DB running / setup
 #########################
 
-# Docker starts the image for the DB but it's not quite
-# ready to accept connections so we add a brief wait script
 init-db: start-db db-migrate
 
+# --wait waits until the DB's healthcheck (see docker-compose.yml) passes,
+# as the DB takes a moment to start accepting connections
 start-db:
-	docker compose up --detach $(APP_NAME)-db
-	DB_NAME=$(APP_NAME)-db ./bin/wait-for-local-db.sh
+	docker compose up --detach --wait $(APP_NAME)-db
 
 ## Destroy current DB, setup new one
 db-recreate: clean-volumes init-db
@@ -185,7 +184,7 @@ test-coverage-report: ## Open HTML test coverage report
 
 format: ## Format files (sorts imports, then formats)
 	$(PY_RUN_CMD) ruff check --select I --fix src tests
-	$(PY_RUN_CMD) ruff format src tests bin
+	$(PY_RUN_CMD) ruff format src tests
 
 format-check: ## Check file formatting and import order
 	$(PY_RUN_CMD) ruff check --select I src tests
@@ -221,7 +220,7 @@ cmd-user-create-csv: ## Create a CSV of the users in the database (Run `make cmd
 # Set init-db as pre-requisite since there seems to be a race condition
 # where the DB can't yet receive connections if it's starting from a
 # clean state (e.g. after make stop, make clean-volumes, make openapi-spec)
-openapi-spec: init-db ## Generate OpenAPI spec
+openapi-spec: ## Generate OpenAPI spec
 	$(CLI_CMD) spec --output ./openapi.generated.yml
 
 
@@ -230,7 +229,7 @@ openapi-spec: init-db ## Generate OpenAPI spec
 ##################################################
 
 login: start ## Start shell in running container
-	docker exec -it $(APP_NAME) bash
+	docker compose exec $(APP_NAME) bash
 
 console: ## Start interactive Python console
 	$(PY_RUN_CMD) python -i -m tool.console.interactive

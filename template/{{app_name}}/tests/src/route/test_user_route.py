@@ -7,7 +7,7 @@ import faker
 import pytest
 
 from src.db.models.user_models import RoleType
-from tests.src.db.models.factories import UserFactory
+from tests.src.db.models.factories import RoleFactory, UserFactory
 from tests.src.util.parametrize_utils import powerset
 
 fake = faker.Faker()
@@ -178,6 +178,18 @@ def test_create_user_bad_request(client, api_auth_token, request_data, expected_
     assert response.status_code == 422
 
     assert get_field_errors(response) == expected_response_data
+
+
+def test_create_user_bad_request_values(client, api_auth_token):
+    request_data = get_base_request() | {"phone_number": "1234"}
+    del request_data["first_name"]
+    response = client.post("/v1/users", json=request_data, headers={"X-Auth": api_auth_token})
+    assert response.status_code == 422
+
+    # An invalid field echoes its value, but a missing field has none, so
+    # the rest of the request isn't echoed back for it
+    values = {error["field"]: error.get("value") for error in response.json()["errors"]}
+    assert values == {"first_name": None, "phone_number": "1234"}
 
 
 def test_put_user(client, api_auth_token, created_user):
@@ -429,6 +441,33 @@ def test_search_user(
             reverse=sort["sort_direction"] == "descending",
         )
     assert resorted_users == searched_users
+
+
+def test_search_user_by_role_sorts_by_user_fields(client, api_auth_token, enable_factory_create):
+    # The roles are created in the opposite order to their users, so sorting by the
+    # joined Role table's created_at, rather than the user's, would be caught
+    older_user = UserFactory.create(
+        phone_number="444-444-4444", roles=[], created_at=datetime(2020, 1, 1, tzinfo=UTC)
+    )
+    newer_user = UserFactory.create(
+        phone_number="444-444-4444", roles=[], created_at=datetime(2021, 1, 1, tzinfo=UTC)
+    )
+    RoleFactory.create(
+        user=older_user, role_type=RoleType.USER, created_at=datetime(2021, 1, 1, tzinfo=UTC)
+    )
+    RoleFactory.create(
+        user=newer_user, role_type=RoleType.USER, created_at=datetime(2020, 1, 1, tzinfo=UTC)
+    )
+
+    search_request = get_search_request(
+        phone_number="444-444-4444",
+        role_type="USER",
+        sort_order=[{"order_by": "created_at", "sort_direction": "ascending"}],
+    )
+    resp = client.post("/v1/users/search", json=search_request, headers={"X-Auth": api_auth_token})
+
+    assert resp.status_code == 200
+    assert [user["id"] for user in resp.json()["data"]] == [str(older_user.id), str(newer_user.id)]
 
 
 test_search_user_bad_request_data = [

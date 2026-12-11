@@ -19,7 +19,7 @@ All model schemas defined can be found at the bottom of the UI.
 # Routes
 
 ## Health Check
-[GET /health](/{{ app_name }}/src/api/healthcheck.py) is an endpoint for checking the health of the service. It verifies that the database is reachable, and that the API service itself is up and running.
+[GET /health](/{{ app_name }}/src/api/healthcheck.py) is an endpoint for checking the health of the service. It verifies that the database is reachable, and that the API service itself is up and running. If the database can't be reached, it returns a 500.
 
 Note this endpoint explicitly does not require authorization so it can be integrated with any automated monitoring you may build.
 

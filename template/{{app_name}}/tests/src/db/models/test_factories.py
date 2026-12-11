@@ -3,6 +3,7 @@ from datetime import date, datetime
 import pytest
 
 import src.adapters.db as db
+from src.constants.lookup_constants import RoleType
 from src.db.models.user_models import User
 from tests.src.db.models.factories import RoleFactory, UserFactory
 
@@ -13,6 +14,7 @@ user_params = {
     "phone_number": "999-999-9999",
     "date_of_birth": date(2022, 1, 1),
     "is_active": False,
+    "roles": [RoleType.ADMIN],
 }
 
 
@@ -22,9 +24,7 @@ def validate_user_record(user: User, user_expected_values=None):
         for k, v in user_expected_values.items():
             user_v = getattr(user, k)
             if k == "roles":
-                user_role_ids = {role.role_id for role in user_v}
-                expected_role_ids = {role.role_id for role in v}
-                assert user_role_ids == expected_role_ids
+                assert set(user_v) == set(v)
             else:
                 if isinstance(user_v, datetime):
                     user_v = user_v.isoformat()
@@ -66,16 +66,19 @@ def test_user_factory_create(enable_factory_create, db_session: db.Session):
     user = UserFactory.create()
     validate_user_record(user)
 
+    # Make certain the DB record matches the factory one. The user is removed from the
+    # session first, otherwise the query returns the same in-memory object.
+    db_session.expunge(user)
     db_record = db_session.query(User).filter(User.id == user.id).one_or_none()
-    # Make certain the DB record matches the factory one.
-    validate_user_record(db_record, user.for_json())
+    assert db_record is not user
+    validate_user_record(db_record, user.for_json() | {"roles": user.roles})
 
     user = UserFactory.create(**user_params)
     validate_user_record(user, user_params)
 
+    db_session.expunge(user)
     db_record = db_session.query(User).filter(User.id == user.id).one_or_none()
-    # Make certain the DB record matches the factory one.
-    validate_user_record(db_record, db_record.for_json())
+    validate_user_record(db_record, user_params)
 
     # Make certain nullable fields can be overriden
     null_params = {"middle_name": None}

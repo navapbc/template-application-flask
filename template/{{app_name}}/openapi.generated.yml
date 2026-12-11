@@ -21,12 +21,6 @@ paths:
             application/json:
               schema:
                 $ref: '#/components/schemas/ApiResponseSchema_NoneType_'
-        '503':
-          description: Service Unavailable
-          content:
-            application/json:
-              schema:
-                $ref: '#/components/schemas/ApiResponseSchema_NoneType_'
   /v1/users:
     post:
       tags:

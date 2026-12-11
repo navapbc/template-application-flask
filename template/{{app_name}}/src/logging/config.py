@@ -31,11 +31,19 @@ class LoggingConfig(BaseSettings):
 
 
 class _ConsoleHandler(logging.StreamHandler):
-    """Marker subclass for the stdout handler LoggingContext adds to the root logger.
+    """The stdout handler LoggingContext adds to the root logger.
 
-    Lets LoggingContext tell its own handler apart from other handlers on the
+    Masks PII in each log right before formatting it, rather than with a filter, so
+    it also masks data that filters add, like the request data from api_logger, as
+    filters run in the order they were added.
+
+    Also lets LoggingContext tell its own handler apart from other handlers on the
     root logger (e.g. ones added by pytest's caplog fixture).
     """
+
+    def format(self, record: logging.LogRecord) -> str:
+        pii.mask_pii(record)
+        return super().format(record)
 
 
 class LoggingContext(contextlib.AbstractContextManager[None]):
@@ -99,7 +107,7 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
         """Configure logging for the application.
 
         Configures the root module logger to log to stdout.
-        Adds a PII mask filter to the stdout handler (not the root logger itself).
+        The stdout handler masks PII (see _ConsoleHandler), the root logger itself doesn't.
         Also configures log levels third party packages.
         """
         config = LoggingConfig()
@@ -115,7 +123,6 @@ class LoggingContext(contextlib.AbstractContextManager[None]):
         self.console_handler = _ConsoleHandler(sys.stdout)
         formatter = get_formatter(config)
         self.console_handler.setFormatter(formatter)
-        self.console_handler.addFilter(pii.mask_pii)
         logging.root.addHandler(self.console_handler)
         logging.root.setLevel(config.level)
 

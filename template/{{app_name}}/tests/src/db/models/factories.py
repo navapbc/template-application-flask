@@ -107,7 +107,7 @@ class UserFactory(BaseFactory):
 
     roles = factory.Faker(
         "random_elements",
-        length=random.randint(1, 2),
+        length=factory.LazyFunction(lambda: random.randint(1, 2)),
         elements=list(RoleType),
         unique=True,
     )
@@ -145,7 +145,7 @@ class FriendTableFactory(BaseFactory):
 
     friend_types = factory.Faker(
         "random_elements",
-        length=random.randint(1, 3),
+        length=factory.LazyFunction(lambda: random.randint(1, 3)),
         elements=list(db_test_models.FriendType),
         unique=True,
     )

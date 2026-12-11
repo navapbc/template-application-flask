@@ -84,7 +84,7 @@ def test_bulk_upsert(db_session: db.Session):
         inserted_objects = [get_random_number_object() for i in range(50)]
 
         updated_and_inserted_objects = updated_objects + inserted_objects
-        random.shuffle(updated_objects + inserted_objects)
+        random.shuffle(updated_and_inserted_objects)
 
         bulk_ops.bulk_upsert(
             cur,
