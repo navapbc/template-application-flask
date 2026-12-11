@@ -19,11 +19,20 @@ class LookupRegistry:
         """
         Attach the lookup class mapping to a particular lookup table.
 
-        Can be used as::
+        Can be used as (see src/db/models/lookup_models.py for real examples)::
 
-        @LookupRegistry.register_lookup(lookup_constants.MY_LOOKUP_CONFIG)
-        class LkMyLookup(LookupTable):
-            pass
+        MY_LOOKUP_CONFIG: LookupConfig[MyLookup] = LookupConfig([LookupStr(MyLookup.A, 1)])
+
+        @LookupRegistry.register_lookup(MY_LOOKUP_CONFIG)
+        class LkMyLookup(BaseLookupTable, TimestampMixin):
+            __tablename__ = "lk_my_lookup"
+
+            my_lookup_id: Mapped[int] = mapped_column(primary_key=True)
+            description: Mapped[str]
+
+            @classmethod
+            def from_lookup(cls, lookup: Lookup) -> LkMyLookup:
+                return LkMyLookup(my_lookup_id=lookup.lookup_val, description=lookup.get_description())
 
         """
 

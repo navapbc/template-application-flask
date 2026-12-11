@@ -29,14 +29,21 @@ class Paginator[T: Base]:
         # Add any filters
         stmt = stmt.where(User.phone_number == "123-456-7890")
 
-        # Use the paginator to get a specific page (page 2 in this case)
-        paginator: Paginator[User] = Paginator(stmt, db_session, page_size=10)
+        # Use the paginator to get a specific page (page 2 in this case).
+        # The table model is used to count the total records by its primary key.
+        paginator = Paginator(User, stmt, db_session, page_size=10)
         users: list[User] = paginator.page_at(page_offset=2)
+
+    page_at() returns an empty list for a page outside of 1 to total_pages.
 
     """
 
     def __init__(
-        self, table_model: type[Base], stmt: Select, db_session: db.Session, page_size: int = 25
+        self,
+        table_model: type[T],
+        stmt: Select,
+        db_session: db.Session,
+        page_size: int = DEFAULT_PAGE_SIZE,
     ):
         self.table_model = table_model
         self.stmt = stmt

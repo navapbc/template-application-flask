@@ -14,6 +14,14 @@ services:
     volumes:
       # TODO[jinja] {{app_name}}-dbdata:
       - template-app-dbdata:/var/lib/postgresql/data
+    # Lets `make start-db` and the app's depends_on wait until the DB accepts connections.
+    # Checks over TCP, as on first startup Postgres briefly runs a setup server that only
+    # accepts local socket connections, before restarting.
+    healthcheck:
+      test: ["CMD", "pg_isready", "--host", "localhost", "--username", "app"]
+      interval: 1s
+      timeout: 5s
+      retries: 30
 
   # TODO[jinja] {{ app_name }}
   template-app:
@@ -52,7 +60,8 @@ services:
       - ./:/app
     depends_on:
       # TODO[jinja] {{ app_name }}-db
-      - template-app-db
+      template-app-db:
+        condition: service_healthy
 
 volumes:
   # TODO[jinja] {{app_name}}-dbdata:

@@ -104,7 +104,10 @@ def db_client(monkeypatch_session) -> db.DBClient:
 @pytest.fixture(scope="module")
 def db_session(db_client: db.DBClient, db_connection) -> db.Session:
     """
-    Returns a database session connected to the schema used for the test session.
+    Returns a database session for the test module, bound to the module's transaction
+    (see db_connection). Anything written with it during a test is rolled back after
+    the test (see _db_test_savepoint), and anything written in module-scoped fixtures
+    is rolled back once the module finishes.
     """
     with db_client.get_session() as session:
         yield session
@@ -115,9 +118,11 @@ def enable_factory_create(monkeypatch_module, db_session) -> db.Session:
     """
     Allows the create method of factories to be called. By default, the create
     throws an exception to prevent accidental creation of database objects for tests
-    that do not need persistence. This fixture only allows the create method to be
-    called for the current test. Each test that needs to call Factory.create should pull in
+    that do not need persistence. Each test that needs to call Factory.create should pull in
     this fixture.
+
+    Note this fixture is module-scoped, so once a test or fixture in a module uses it,
+    the create method can be called for the rest of that module.
     """
     monkeypatch_module.setattr(factories, "_db_session", db_session)
     return db_session
@@ -178,6 +183,10 @@ def _db_test_savepoint(request):
 
 # Make app session scoped so the database connection pool is only created once
 # for the test session. This speeds up the tests.
+#
+# It depends on db_client as that sets the DB_SCHEMA env var to the test schema
+# (see db_testing.create_isolated_db), which has to happen before the app creates
+# its DB client.
 @pytest.fixture(scope="session")
 def app(db_client) -> fastapi.FastAPI:
     return app_entry.create_app()

@@ -11,12 +11,10 @@ classifiers = [
 dependencies = [
     "sqlalchemy[mypy]>=2.1.9,<3",
     "alembic>=1.20.1,<2",
-    "python-dotenv>=1.2.4,<2",
     "pydantic>=2.14.4,<3",
     "botocore>=1.43.6,<2",
     "boto3>=1.43.6,<2",
     "smart-open>=10.0.1,<11",
-    "pytz>=2026.2,<2027",
     "gunicorn>=23.0.0,<24",
     "psycopg[binary]>=3.3.9,<4",
     "pydantic-settings>=2.16.3,<3",
@@ -26,6 +24,7 @@ dependencies = [
     "click>=8.5.1,<9",
     "pyyaml>=6.0.4,<7",
     "email-validator>=2.4.0,<3",
+    "tzdata>=2026.6,<2027",
 ]
 
 [project.scripts]
@@ -37,7 +36,6 @@ db-migrate-down-all = "src.db.migrations.run:downall"
 dev = [
     "mypy>=2.1.0,<3.0.0",
     "moto[s3]>=5.2.6,<6",
-    "types-pytz>=2026.6.0.20261122",
     "Faker>=40.63.0,<41",
     "factory-boy>=3.3.3,<4",
     "bandit>=1.9.4,<2",
@@ -59,12 +57,6 @@ module-root = ""
 [build-system]
 requires = ["uv_build>=0.11.8,<0.12.0"]
 build-backend = "uv_build"
-
-[tool.black]
-line-length = 100
-
-[tool.isort]
-profile = "black"
 
 [tool.ruff]
 line-length = 100
@@ -210,19 +202,20 @@ disallow_untyped_defs = false
 # When a library has addressed its deprecation issues and we've updated the
 # library, we can remove the ignore filter for that library.
 filterwarnings = [
-  "ignore::DeprecationWarning:botocore.*"] # pytest-watch errors if the closing bracket is on it's own line
+    # for example "ignore::DeprecationWarning:botocore.*"
+]
 
 markers = [
-  "audit: mark a test as a security audit log test, to be run isolated from other tests"]
+  "audit: mark a test as a security audit log test, to be run isolated from other tests",
+]
 
 [tool.coverage.run]
 omit = [
-  # app_config only runs via the gunicorn script which doesn't happen locally
-  "src/app_config.py",
-  # Migrations aren't run in tests
+  # test_migrations.py only runs the upgrades, so every
+  # downgrade function would count as uncovered
   "src/db/migrations/**",
   # Decodelog is only used for formatting logs locally
-  "src/logs/decodelog.py"
+  "src/logging/decodelog.py",
 ]
 
 [tool.coverage.report]

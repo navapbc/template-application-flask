@@ -1,18 +1,19 @@
 import logging
 
 from pydantic import Field
-
-from src.util.env_config import PydanticBaseEnvConfig
+from pydantic_settings import BaseSettings
 
 logger = logging.getLogger(__name__)
 
 
-class PostgresDBConfig(PydanticBaseEnvConfig):
+class PostgresDBConfig(BaseSettings):
     check_connection_on_init: bool = Field(True, alias="DB_CHECK_CONNECTION_ON_INIT")
     aws_region: str | None = Field(None, alias="AWS_REGION")
     host: str = Field(alias="DB_HOST")
     name: str = Field(alias="DB_NAME")
     username: str = Field(alias="DB_USER")
+    # If DB_PASSWORD isn't set, an RDS IAM auth token is generated for each connection
+    # instead (see postgres_client.get_connection_parameters), which requires AWS_REGION
     password: str | None = Field(None, alias="DB_PASSWORD")
     db_schema: str = Field("public", alias="DB_SCHEMA")
     port: int = Field(5432, alias="DB_PORT")

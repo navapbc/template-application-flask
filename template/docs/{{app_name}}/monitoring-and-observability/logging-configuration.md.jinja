@@ -8,22 +8,30 @@ This document describes how logging is configured in the application. The loggin
 
 We have two separate ways of formatting the logs which are controlled by the `LOG_FORMAT` environment variable.
 
-`json` (default) -> Produces JSON formatted logs, which are machine-readable.
+`json` (default) -> Produces JSON formatted logs, which are machine-readable. For example, the
+log at the end of a request to the health check endpoint (trimmed, the full log also includes
+the rest of the standard [LogRecord attributes](https://docs.python.org/3/library/logging.html#logrecord-attributes)
+like `pathname` and `lineno`):
 
 ```json
 {
-    "name": "src.api.healthcheck",
+    "name": "src.logging.api_logger",
     "levelname": "INFO",
-    "funcName": "healthcheck_get",
-    "created": "1663261542.0465896",
-    "thread": "275144058624",
-    "threadName": "Thread-2 (process_request_thread)",
-    "process": "16",
-    "message": "GET /v1/healthcheck",
+    "funcName": "__call__",
+    "created": 1796928549.747044,
+    "thread": 6144798720,
+    "process": 53624,
+    "message": "end request",
+    "app.name": "src.app",
+    "environment": "local",
+    "request.id": "",
+    "request.internal_id": "54777701-cbba-4758-bba2-ea500ec5549f",
     "request.method": "GET",
-    "request.path": "/v1/healthcheck",
-    "request.url_rule": "/v1/healthcheck",
-    "request_id": ""
+    "request.path": "/health",
+    "request.url_rule": "/health",
+    "response.status_code": 200,
+    "response.content_type": "application/json",
+    "response.time_ms": 2.649666042998433
 }
 ```
 

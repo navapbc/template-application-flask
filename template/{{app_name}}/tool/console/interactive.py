@@ -3,18 +3,18 @@
 #
 # Connects to the database then drops into a Python interactive prompt.
 #
-# Use via the `-i` flag to python, for example:
-#   uv run python3 -i -m src.tool.console.interactive
+# Run with `make console`, or directly via the `-i` flag to python, for example:
+#   uv run python3 -i -m tool.console.interactive
 #
 import types
 from types import ModuleType
 
-import rich  # ruff: ignore[unused-import] isort:skip
-import rich.panel  # ruff: ignore[unused-import] isort:skip
+import rich  # ruff: ignore[unused-import]
+import rich.panel  # ruff: ignore[unused-import]
 import rich.pretty
 
 import src.adapters.db as db
-import src.db  # ruff: ignore[unused-import] isort:skip
+import src.db  # ruff: ignore[unused-import]
 import src.db.models
 import src.logging
 import tests.src.db.models.factories
@@ -28,7 +28,6 @@ Useful things:
 
 │ dbs = database session {db_session}
 │ f = DB factories module
-│ u = utilities module
 │ r = function to reload REPL
 
 Examples:
@@ -51,7 +50,7 @@ def interactive_console() -> dict:
 
     print(INTRO.format(**locals()))
 
-    variables = dict()
+    variables = {}
 
     print("---")
     print("Registering DB models - can use DB models without full import for these files.\n")
@@ -97,13 +96,15 @@ def connect_to_database() -> db.Session | Exception:
     db_session: db.Session | Exception
     try:
         db_session = PostgresDBClient(db_config).get_session()
-    except Exception as err:
+    # Show any error connecting in the console as dbs, rather than failing to start
+    except Exception as err:  # ruff: ignore[blind-except]
         db_session = err
 
     return db_session
 
 
 def reload_repl() -> None:
+    import contextlib
     import importlib
     from sys import modules
 
@@ -119,14 +120,12 @@ def reload_repl() -> None:
 
         # reloading the logging initialization and stuff can cause some issues,
         # avoid it all for now
-        if "<module 'src.logs" in str(module):
+        if "<module 'src.logging" in str(module):
             continue
 
-        try:
+        # there are some problems that are swept under the rug here
+        with contextlib.suppress(Exception):
             importlib.reload(module)
-        except Exception:
-            # there are some problems that are swept under the rug here
-            pass
 
 
 def reload_module(m: ModuleType) -> None:

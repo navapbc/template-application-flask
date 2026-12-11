@@ -25,15 +25,21 @@ def bulk_upsert(
 ) -> None:
     """Bulk insert or update a sequence of objects.
 
-    Insert a sequence of objects, or update on conflict.
-    Write data from one table to another.
-    If there are conflicts due to unique constraints, overwrite existing data.
+    Copies the objects into a temporary table, then inserts them into the table,
+    updating any existing rows that conflict on the constraint. Columns named
+    `id` or `number` are never updated on a conflict.
+
+    Must be called inside a transaction (psycopg's default, unless the connection
+    is in autocommit mode), as the temporary table is dropped when the transaction
+    commits. For the same reason, it can only be called once per table in a
+    transaction, a second call fails as the temporary table already exists.
 
     Args:
       cur: the Cursor object from the pyscopg library
       table: the name of the table to insert into or update
       attributes: a sequence of attribute names to copy from each object
-      objects: a sequence of objects to upsert
+      objects: a sequence of objects to upsert, each attribute is read with
+        getattr(), so these can't be dicts
       constraint: the table unique constraint to use to determine conflicts
       update_condition: optional WHERE clause to limit updates for a
         conflicting row

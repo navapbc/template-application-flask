@@ -13,13 +13,11 @@ A very simple [docker-compose.yml](/{{ app_name }}/docker-compose.yml) has been 
 2. After installing and activating the right version of Python,
    install [uv](https://docs.astral.sh/uv/getting-started/installation/)
 
-3. If you are using an M1 Mac, you will need to install Postgres as well: `brew install postgresql` (The psycopg2-binary is built from source on M1 Macs which requires the Postgres executable to be present)
-
-4. You'll also need [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
+3. You'll also need [Docker Desktop](https://www.docker.com/products/docker-desktop/) installed and running.
 
 ## Run the application
 
-**Note:** Run everything from within the `/app` folder:
+**Note:** Run everything from within the `/{{ app_name }}` folder:
 
 1. Run `make init start` to build the image and start the container.
 2. Navigate to `localhost:{{ app_local_port }}/docs` to access the Swagger UI.
@@ -28,11 +26,13 @@ A very simple [docker-compose.yml](/{{ app_name }}/docker-compose.yml) has been 
 
 ## (Optional) Configure local secrets
 
-If you need to pass secrets to the application via environment variables, copy the provided [docker-compose.override.yml.example](/{{ app_name }}/docker-compose.override.yml.example) to `/{{ app_name }}/docker-compose.override.yml`. Then create an `/{{ app_name }}/.env` file with your secrets. The override will pass this file to the Docker container with your application.
+If you need to pass secrets to the application via environment variables, create an `override.env` file
+next to [local.env](/{{ app_name }}/local.env) and add your secrets to it. The [docker-compose.yml](/{{ app_name }}/docker-compose.yml)
+file passes it to the Docker container with your application, and its values take precedence over those in local.env.
+It is ignored by git, so your secrets won't be committed.
 
 ```bash
-cp docker-compose.override.yml.example docker-compose.override.yml
-touch {{ app_name }}/.env
+touch override.env
 ```
 
 ## Next steps

@@ -1,4 +1,4 @@
-# Use the official python3 image based on Debian 11 "Bullseye".
+# Use the official python3 image based on Debian 13 "Trixie".
 # https://hub.docker.com/_/python
 
 # The build stage that will be used to deploy to the various environments
@@ -49,15 +49,15 @@ WORKDIR /app
 COPY pyproject.toml uv.lock ./
 COPY . /app
 
-# Remove any existing virtual environments that might exist. This
+# Remove any existing virtual environment or built wheels that might exist. This
 # might happen if testing out building the release image from a local machine
-# that has a virtual environment within the project app folder.
-RUN rm -fr /app/.venv || true
+# that has a virtual environment or dist folder within the project app folder.
+RUN rm -fr /app/.venv /app/dist || true
 
 # Install non-dev dependencies and build the wheel
 RUN uv sync --locked --no-dev && \
     uv build --wheel && \
-    uv pip install --no-cache-dir dist/template_application_flask-0.1.0-py3-none-any.whl
+    uv pip install --no-cache-dir dist/*.whl
 
 #-----------
 # Dev image
@@ -89,7 +89,8 @@ RUN uv venv /opt/venv && uv sync --locked --all-groups
 ENV HOST=0.0.0.0
 
 # Run the application.
-CMD ["uvicorn", "src.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "8080", "--reload"]
+# TODO[jinja] {{ app_local_port }}
+CMD ["uvicorn", "src.app:create_app", "--factory", "--host", "0.0.0.0", "--port", "3000", "--reload"]
 
 #---------
 # Release

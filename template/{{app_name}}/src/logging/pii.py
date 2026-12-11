@@ -34,22 +34,31 @@ from typing import Any
 
 
 def mask_pii(record: logging.LogRecord) -> bool:
-    # Loop through all entries in the record's __dict__
-    # attribute and mask any things that look like PII.
-    # We will mask positional args separately below.
+    # Check the message with its args filled in, eg. logger.info("ssn %s", ssn), rather
+    # than masking each arg, as a masked arg can break the message's format, eg. a masked
+    # number passed to %d. The args are only replaced when the message has PII.
+    try:
+        message = record.getMessage()
+    except Exception:  # ruff: ignore[blind-except]
+        # A broken log call, eg. the wrong number of args. Leave it for the formatter to
+        # report, as an error raised here would be raised from the logging call itself.
+        message = ""
+    if TIN_RE.search(message):
+        record.msg = _mask_pii(message)
+        record.args = None
+
+    # Format the traceback now so it gets masked below, as formatters use exc_text
+    # instead of formatting exc_info again when it's set
+    if record.exc_info and not record.exc_text:
+        record.exc_text = logging.Formatter().formatException(record.exc_info)
+
+    # Mask everything else on the record that looks like PII, eg. extra data.
+    # Masking would turn args and exc_info into strings, which breaks formatting the log.
     record.__dict__ |= {
         key: _mask_pii_for_key(key, value)
         for key, value in record.__dict__.items()
-        if key != "args"  # Handle positional "args" separately
+        if key not in ("args", "exc_info")
     }
-
-    # record.__dict__["args"] will contain positional arguments to logging calls.
-    # For example, a call like logger.info("%s %s", "foo", "bar") will result in a LogRecord
-    # with record.__dict__["args"] == ("foo", "bar")
-    # We want to mask the PII on each argument separately rather than trying to do a PII regex
-    # match on the entire args tuple.
-    args = record.__dict__["args"]
-    record.__dict__["args"] = tuple(map(_mask_pii, args))
     return True
 
 

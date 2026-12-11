@@ -61,11 +61,13 @@ class DBClient(abc.ABC):
         In general, only one session object should be created per request.
 
         If you want to automatically commit or rollback the session, use
-        the session.begin() context manager.
-        See https://docs.sqlalchemy.org/en/13/orm/session_basics.html#when-do-i-construct-a-session-when-do-i-commit-it-and-when-do-i-close-it
+        the session.begin() context manager. Call it before running any queries,
+        as the session starts a transaction automatically on its first query, and
+        calling begin() after that raises an error.
+        See https://docs.sqlalchemy.org/en/21/orm/session_basics.html#session-faq-whentocreate
 
         Example:
-            with db.get_session() as session:
+            with db_client.get_session() as session:
                 with session.begin():
                     session.add(...)
                 # session is automatically committed here

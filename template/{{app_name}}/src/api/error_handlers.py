@@ -46,7 +46,9 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
                 type=error["type"],
                 message=error["msg"],
                 field=field or None,
-                value=error.get("input", None),
+                # A missing field has no value, its input is the whole object it's missing
+                # from (eg. the request body), so don't echo that back for every missing field
+                value=None if error["type"] == "missing" else error.get("input"),
             )
         )
 
@@ -58,8 +60,9 @@ def validation_exception_handler(request: Request, exc: RequestValidationError) 
 
 
 def unhandled_exception_handler(request: Request, exc: Exception) -> JSONResponse:
-    # The error is still raised (and logged) by the server after this
-    # handler builds the response, so it isn't logged here.
+    # The error is already logged by RequestLoggingMiddleware (as "Unhandled exception"),
+    # and is raised again after this handler builds the response, so the server logs
+    # it as well. So it isn't logged here.
     return error_response(500, None, [])
 
 

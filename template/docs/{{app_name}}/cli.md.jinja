@@ -1,0 +1,88 @@
+# CLI Commands
+
+Backend and utility processes that run separately from the API, like generating a CSV of users,
+are CLI commands built with [click](https://click.palletsprojects.com/). The CLI's entrypoint is
+[src/cli](/{{ app_name }}/src/cli/), and every command is registered in
+[registry.py](/{{ app_name }}/src/cli/commands/registry.py).
+
+## Running commands
+
+Run commands with `make cmd`, passing the command and its options with `args`:
+
+```sh
+make cmd args="--help"                  # List all commands
+make cmd args="user create-csv --help"  # Show a command's options
+make cmd args="user create-csv --dir ./output"
+```
+
+Like other make commands, these run in Docker by default, or natively if `PY_RUN_APPROACH=local`
+is set (see [Docker and Native Development](./README.md#docker-and-native-development)).
+Some commands also have their own make target, like `make cmd-user-create-csv`.
+
+Outside of make, for example in a deployed container, run commands with:
+
+```sh
+python -m src.cli <command> [options]
+```
+
+## Adding a command
+
+1. Create the command in a file in [src/cli/commands](/{{ app_name }}/src/cli/commands/)
+2. Register it, or the group it belongs to, in [registry.py](/{{ app_name }}/src/cli/commands/registry.py) with `cli.add_command(...)`
+
+```py
+import click
+
+import src.adapters.db as db
+from src.cli.cli_context import with_db_session
+from src.task.background_task import background_task
+
+
+@click.command("do-thing", help="Do a thing")
+@click.option("--count", default=1, help="How many times to do the thing")
+@background_task("do-thing")
+@with_db_session()
+def do_thing(db_session: db.Session, count: int) -> None:
+    with db_session.begin():
+        ...
+```
+
+The order of the decorators matters:
+
+* The click decorators go first, so click parses the arguments before anything else runs.
+* `@background_task` is required on every command. It sets up logging, and logs the start and end of the command, see [Logging and exit codes](#logging-and-exit-codes) below.
+* `@with_db_session()` is only needed for commands that use the database, and goes last. It passes a database session as the first argument, and closes it when the command finishes. Use transactions the same way as in the API, see [Database Access Management](./database/database-access-management.md). Commands without it never connect to the database.
+
+To group related commands under a shared name (like `user create-csv`), create a `click.group`
+and add commands to it, see [user_commands.py](/{{ app_name }}/src/cli/commands/user_commands.py) for an example.
+
+## Logging and exit codes
+
+`@background_task` adds the `task_name` and a random `task_id` to every log for the command, logs
+`Starting task` when the command starts, and logs how it ended:
+
+| How the command ended | Log | Exit code |
+|---|---|---|
+| Returned, or called `sys.exit(0)` | `Completed task` | 0 |
+| Called `sys.exit()` with any other code | `Task exited with failure` | That code |
+| Raised an exception | `Task failed` with the traceback, then `Task exited with failure` | 1 |
+| Interrupted with CTRL+C | `Task interrupted`, then `Task exited with failure` | 1 |
+
+The end logs also include `status` (`success` or `failure`) and `task_duration_ms`.
+
+Invalid arguments or unknown commands are caught before the command runs. These are logged as
+`Invalid CLI invocation`, and print the command's usage, exiting with code 2.
+
+## Testing commands
+
+Use the `cli_runner` fixture to run a command through the CLI using the test database, and check
+its exit code and output:
+
+```py
+def test_do_thing(cli_runner):
+    result = cli_runner.invoke(args=["do-thing", "--count", "3"])
+    assert result.exit_code == 0, result.output
+```
+
+Anything the command writes to the database is rolled back after the test, see
+[Testing with the Database](./database/database-testing.md).

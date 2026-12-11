@@ -40,7 +40,10 @@ def tmp_s3_folder(mock_s3_bucket):
 
 
 def test_create_user_csv_s3(
-    prepopulate_user_table: list[User], cli_runner: AppCliRunner, tmp_s3_folder: str
+    prepopulate_user_table: list[User],
+    cli_runner: AppCliRunner,
+    tmp_s3_folder: str,
+    mock_s3_bucket_resource,
 ):
     result = cli_runner.invoke(
         args=["user", "create-csv", "--dir", tmp_s3_folder, "--filename", "test.csv"]
@@ -51,6 +54,8 @@ def test_create_user_csv_s3(
         path.join(path.dirname(__file__), "test_create_user_csv_expected.csv")
     )
     assert output == expected_output
+    # Uploaded as a CSV, rather than S3's default of a generic binary file
+    assert mock_s3_bucket_resource.Object("path/to/test.csv").content_type == "text/csv"
 
 
 def test_create_user_csv_local(

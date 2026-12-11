@@ -3,12 +3,12 @@ import logging
 from collections.abc import Sequence
 from dataclasses import asdict, dataclass
 
-from smart_open import open as smart_open
 from sqlalchemy import select
 from sqlalchemy.orm import selectinload
 
 import src.adapters.db as db
 from src.db.models.user_models import User
+from src.util import file_util
 
 logger = logging.getLogger(__name__)
 
@@ -58,8 +58,8 @@ def get_user_records(db_session: db.Session) -> Sequence[User]:
 def generate_csv_file(records: list[UserCsvRecord], output_file_path: str) -> None:
     logger.info("Generating user role CSV at %s", output_file_path)
 
-    # smart_open can write files to local & S3
-    with smart_open(output_file_path, "w") as outbound_file:
+    # Writes to a local path or S3
+    with file_util.open_stream(output_file_path, "w", content_type="text/csv") as outbound_file:
         csv_writer = csv.DictWriter(
             outbound_file,
             fieldnames=list(asdict(USER_CSV_RECORD_HEADERS).keys()),
